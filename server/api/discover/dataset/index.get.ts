@@ -33,8 +33,10 @@ function matchesSearch(
   const t = title?.toLowerCase() ?? "";
   const d = description?.toLowerCase() ?? "";
   if (t.includes(searchLower) || d.includes(searchLower)) return true;
-  return keywords.some((k) => (k?.toLowerCase() ?? "").includes(searchLower)) || 
-  modalities.some((m) => (m?.toLowerCase() ?? "").includes(searchLower))
+  return (
+    keywords.some((k) => (k?.toLowerCase() ?? "").includes(searchLower)) ||
+    modalities.some((m) => (m?.toLowerCase() ?? "").includes(searchLower))
+  );
 }
 
 
@@ -116,24 +118,58 @@ export default defineEventHandler(async (event) => {
   const publishedDatasets = await prisma.publishedDataset.findMany({
     where: { id: { in: latestIds } },
     orderBy: { created: "desc" },
-    include: {
-      PublishedDatasetRegistrationDetails: true,
-      PublishedDatasetModality: true,
-      PublishedDatasetFileSummary: true
-    },
+    select: {
+      id: true,
+      canonicalId: true,
+      datasetId: true,
+      doi: true,
+      title: true,
+      versionTitle: true,
+      created: true,
+      external: true,
+      PublishedDatasetRegistrationDetails: {
+        select: { extractionMethod: true, datasetSource: true },
+      },
+      PublishedDatasetModality: {
+        select: { modality: true, fileCount: true },
+      },
+      PublishedDatasetFileSummary: {
+        select: { imageFileCount: true, maskFileCount: true },
+      },
+     },
   });
+
+    // Search and keyword filters need descriptions and keywords. Pull only the keywords' JSON path
+  const keywordMap = new Map<number, string[]>();
+  const descriptionMap = new Map<number, string>();
+  if (hasSearch || hasKeyword) {
+    const searchRows = await prisma.$queryRaw<
+      { id: number; description: string; subject: unknown }[]
+    >`
+      SELECT id, description, "publishedMetadata" #> '{datasetDescription,subject}' AS subject
+      FROM "PublishedDataset"
+      WHERE id = ANY(${latestIds})
+    `;
+    for (const r of searchRows) {
+      descriptionMap.set(r.id, r.description);
+      keywordMap.set(
+        r.id,
+        getKeywords({ datasetDescription: { subject: r.subject } }),
+      );
+    }
+  }
 
   // 3. Filter in JS (search, keyword, modality, date range)
   let filtered = publishedDatasets;
 
   if (hasSearch) {
     filtered = filtered.filter((row) => {
-      const keywords = getKeywords(row.publishedMetadata);
-      const modalities = getModalities(row.PublishedDatasetModality)
+      const keywords = keywordMap.get(row.id) ?? [];
+      const modalities = getModalities(row.PublishedDatasetModality);
       return matchesSearch(
         searchLower,
         row.title ?? "",
-        row.description ?? "",
+        descriptionMap.get(row.id) ?? "",
         keywords,
         modalities
       );
@@ -142,14 +178,16 @@ export default defineEventHandler(async (event) => {
 
   if (hasKeyword) {
     filtered = filtered.filter((row) => {
-      const currentKeywords = getKeywords(row.publishedMetadata);
+      const currentKeywords = keywordMap.get(row.id) ?? [];
       return currentKeywords.some((k) => keywords.includes(k.toLowerCase()));
     });
   } 
 
   if(hasModality){
     filtered = filtered.filter((row) => {
-      const currentDatasetModalities = getModalities(row.PublishedDatasetModality)
+    const currentDatasetModalities = getModalities(
+        row.PublishedDatasetModality,
+      );
       return currentDatasetModalities.some((m) => {
         return modalities.includes(m.toLocaleLowerCase())
       })
@@ -159,10 +197,12 @@ export default defineEventHandler(async (event) => {
   if(hasImageCountFilter) {
     filtered = filtered.filter((row) => {
       const count = row.PublishedDatasetFileSummary?.imageFileCount
-      return count !== null 
-        && count !== undefined
-        && (imageCountMin == undefined || count >= imageCountMin)
-        && (imageCountMax == undefined || count <= imageCountMax)
+      return (
+        count !== null &&
+        count !== undefined &&
+        (imageCountMin == undefined || count >= imageCountMin) &&
+        (imageCountMax == undefined || count <= imageCountMax)
+      );
     })
   }
 
@@ -196,6 +236,34 @@ export default defineEventHandler(async (event) => {
     // else best match - do nothing
   }
 
+
+  // Rows arrive newest first, so "newest" (and any unknown value) keeps that order
+  type Row = (typeof filtered)[number];
+  const modalityCount = (d:Row) => d.PublishedDatasetModality.filter((m) => (m.fileCount ?? 0) > 0).length;
+  const modalityFiles =  (d: Row) => d.PublishedDatasetModality.reduce(
+      (total, m) => total + (m.fileCount ?? 0),
+      0,
+    );
+  const imageCount = (d: Row) =>  d.PublishedDatasetFileSummary?.imageFileCount ?? 0;
+
+  const comparators: Record<string, (a: Row, b: Row) => number> = {
+     // Most distinct modalities first, then most classified images 
+     relevance: (a, b) =>
+     modalityCount(b) - modalityCount(a) ||
+     modalityFiles(b) - modalityFiles(a),
+     oldest: (a, b) => a.created.getTime() - b.created.getTime(),
+     images: (a, b) => imageCount(b) - imageCount(a),
+     title: (a, b) =>
+        (a.title ?? "").localeCompare(b.title ?? "", undefined, {
+          sensitivity: "base",
+      }),
+  };
+ 
+  const comparator = sortBy ? comparators[sortBy] : undefined;
+   if (comparator) {
+    filtered.sort(comparator);
+   }
+
   // 3.5 Precompute filtered totals
   const modalityToTotalMap: Record<string, number> = {}
   const sourceToTotalMap: Record<string, number> = {}
@@ -207,7 +275,7 @@ export default defineEventHandler(async (event) => {
       if (!modalityToTotalMap[modalityName]) {
         modalityToTotalMap[modalityName] = 0
       }
-      modalityToTotalMap[modalityName] += m.fileCount ?? 0
+      modalityToTotalMap[modalityName] = m.fileCount ?? 0
     })
 
     const extractionMethod = d.PublishedDatasetRegistrationDetails?.extractionMethod ?? ""
@@ -227,27 +295,36 @@ export default defineEventHandler(async (event) => {
     .filter((id): id is string => id != null);
 
   // 5. Version counts for this page's canonicalIds (Prisma groupBy)
-  const versionCounts = await prisma.publishedDataset.groupBy({
+const [versionCounts, pageMetadata] = await Promise.all([
+  prisma.publishedDataset.groupBy({
     by: ["canonicalId"],
     where: { canonicalId: { in: canonicalIds } },
     _count: { id: true },
-  });
+  }),
+  prisma.publishedDataset.findMany({
+    where: { id: { in: pageRows.map((d) => d.id) } },
+    select: { id: true, description: true, publishedMetadata: true },
+  }),
+]);
 
   const versionCountMap = new Map(
     versionCounts.map((vc) => [vc.canonicalId, vc._count.id]),
   );
 
+const pageMetadataMap = new Map(pageMetadata.map((m) => [m.id, m]));
+
+
   const datasets: DiscoveryDatasetList[] = pageRows.map((row) => {
     const {
-      publishedMetadata: meta,
       canonicalId,
       PublishedDatasetRegistrationDetails,
     } = row;
+    const meta = pageMetadataMap.get(row.id)?.publishedMetadata;
     const publishedMetadata = meta as PublishedMetadata;
 
     const creators = (publishedMetadata?.datasetDescription?.creator ??
       []) as DiscoveryDatasetList["creators"];
-    const keywords = getKeywords(row.publishedMetadata);
+    const keywords = getKeywords(meta);
     const rights =
       publishedMetadata?.datasetDescription?.rights?.map(
         (r: { rightsName: string }) => r.rightsName,
@@ -264,7 +341,7 @@ export default defineEventHandler(async (event) => {
       datasetId: row.datasetId,
       doi: row.doi,
       title: row.title,
-      description: row.description,
+      description: pageMetadataMap.get(row.id)?.description ?? "",
       versionTitle: row.versionTitle,
       creators,
       keywords,
@@ -288,5 +365,12 @@ export default defineEventHandler(async (event) => {
     };
   });
 
-  return { data: datasets, total, modalityToTotalMap, sourceToTotalMap, repositoryToTotalMap, totalImageFiles };
+  return { 
+    data: datasets, 
+    total, 
+    modalityToTotalMap, 
+    sourceToTotalMap, 
+    repositoryToTotalMap, 
+    totalImageFiles 
+  };
 });

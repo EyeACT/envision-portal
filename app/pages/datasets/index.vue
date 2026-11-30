@@ -222,8 +222,11 @@ const imageRangeBounds = {
 } as const;
 
 const sortOptions = [
-  {label: "Relevance", value: "relevance"}, // order results by modality count
-  {label: "Best Match", value: "best_match"}, // order solely by search and filter options
+  { label: "Most relevant", value: "relevance" }, // most distinct modalities first, then most images
+  { label: "Newest", value: "newest" },
+  { label: "Oldest", value: "oldest" },
+  { label: "Most images", value: "images" },
+  { label: "Title (A–Z)", value: "title" },
 ]
 
 const getSourceValue = (label: string) => {
