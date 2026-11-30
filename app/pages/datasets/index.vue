@@ -565,7 +565,7 @@ watch([selectedKeywords, dateRange, externalFilter, appliedSearch, selectedModal
                     <div 
                       v-for="modalityRecord in dataset.modalities.filter(m => m.fileCount !== 0)"
                       :class="['h-full shrink-0']"
-                      :style="{width: `${(modalityRecord.fileCount / dataset.modalityFileCount) * 100}%`, backgroundColor: `${modalities.find(m => m.value == modalityRecord.modality)?.color ?? 'blue'}`}"
+                      :style="{width: `${(modalityRecord.fileCount / dataset.modalityFileCount) * 100}%`, backgroundColor: `${modalities.find(m => m.value == modalityRecord.modality)?.color ?? 'gray'}`}"
                     ></div>
                 
                   </div>
