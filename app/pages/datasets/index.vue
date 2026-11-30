@@ -3,7 +3,7 @@ import dayjs from "dayjs";
 import { DateFormatter, getLocalTimeZone } from "@internationalized/date";
 import type { AccordionItem } from "@nuxt/ui";
 import type { DiscoveryDatasetList } from "#shared/types/dataset";
-import {repositorySources} from "#shared/constants/repositorySources";
+import {repositorySources, modalities} from "#shared/constants/repositorySources";
 definePageMeta({ layout: "public" });
 
 useSeoMeta({
@@ -204,40 +204,6 @@ const sourceItems = [
 ]
 
 
-const modalities = [
-  {
-    longLabel: "Optical coherence tomography", shortLabel: "OCT", 
-    value: "oct",  color: 'bg-red-500', badgeColor: "bg-red-50",
-    borderColor: "border-red-200"
-  },
-  {
-    longLabel: "OCT Angiography", shortLabel: "OCTA", 
-    value: "octa", color: "bg-blue-500", badgeColor: "bg-blue-50",
-    borderColor: "border-blue-200"
-
-  },
-  {
-    longLabel: "Fundus Autofluorescence",shortLabel: "FA", 
-    value: "fundus_autofluorescence", color: "bg-yellow-500", badgeColor: "bg-yellow-50",
-    borderColor: "border-yellow-200"
-  },
-  {
-    longLabel: "Pseudo Color Fundus", shortLabel: "PCF", 
-    value: "pseudo_color_fundus", color: "bg-purple-500", badgeColor: "bg-purple-50",
-    borderColor: "border-purple-200"
-  },
-  {
-    longLabel: "Infrared reflectance", shortLabel: "IR", 
-    value: "infrared_reflectance",  color: "bg-orange-500", badgeColor: "bg-orange-50",
-    borderColor: "border-orange-200"
-  },
-  {
-    longLabel: "Color Fundus Photography", shortLabel: "CFP", 
-    value: "color_fundus_photography", color: "bg-green-500", badgeColor: "bg-green-50",
-    borderColor: "border-green-200"
-  },
-]
-
 const numberOfImages = [
   {label: "Any number", value: "any"}, // no filter
   {label: "Fewer Than 100", value: "under100"}, 
@@ -416,7 +382,8 @@ watch([selectedKeywords, dateRange, externalFilter, appliedSearch, selectedModal
                             />
                             <span 
                               aria-hidden="true" 
-                              :class="['size-2 shrink-0 rounded-full', modality.color]"></span>
+                              :class="['size-2 shrink-0 rounded-full']"
+                              :style="{backgroundColor: `${modality.color}`}"></span>
                             <span class="flex translate-y-1 flex-col leading-5">
                               <span class="font-semibold text-sm">{{ modality.shortLabel }}</span>
                               <span class="text-xs whitespace-nowrap">{{ modality.longLabel }}</span>
@@ -596,8 +563,8 @@ watch([selectedKeywords, dateRange, externalFilter, appliedSearch, selectedModal
                   >
                     <div 
                       v-for="modalityRecord in dataset.modalities.filter(m => m.fileCount !== 0)"
-                      :class="['h-full shrink-0', modalities.find(m => m.value == modalityRecord.modality)?.color ?? 'bg-gray-400']"
-                      :style="{width: `${(modalityRecord.fileCount / dataset.modalityFileCount) * 100}%`}"
+                      :class="['h-full shrink-0']"
+                      :style="{width: `${(modalityRecord.fileCount / dataset.modalityFileCount) * 100}%`, backgroundColor: `${modalities.find(m => m.value == modalityRecord.modality)?.color ?? 'blue'}`}"
                     ></div>
                 
                   </div>
@@ -608,14 +575,16 @@ watch([selectedKeywords, dateRange, externalFilter, appliedSearch, selectedModal
                       :class="
                       [
                         'inline-flex items-center gap-2 rounded-lg border px-3 py-0.5',
-                        modalities.find(m => m.value == modalityRecord.modality)?.badgeColor ?? 'bg-gray-50',
-                        modalities.find(m => m.value == modalityRecord.modality)?.borderColor ?? 'bg-gray-50',
-
-                      ]"
+                      ]",
+                      :style="{
+                                backgroundColor: `${modalities.find(m => m.value == modalityRecord.modality)?.badgeColor ?? 'gray'}`, 
+                                borderColor: `${modalities.find(m => m.value == modalityRecord.modality)?.borderColor ?? 'gray'}`
+                              }"
                     >
                       <span 
                         aria-hidden="true"
-                        :class="['size-2 shrink-0 rounded-full', modalities.find(m => m.value == modalityRecord.modality)?.color ?? 'bg-gray-400']"
+                        :class="['size-2 shrink-0 rounded-full']"
+                        :style="{backgroundColor: `${modalities.find(m => m.value == modalityRecord.modality)?.color ?? 'gray'}`}"
                       ></span>
                       <span class="flex items-baseline gap-1">
                         <span class="text-sm font-medium ">{{ modalities.find(m => m.value == modalityRecord.modality)?.shortLabel }}</span>
