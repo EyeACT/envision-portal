@@ -29,6 +29,8 @@ const df = new DateFormatter("en-US", {
   dateStyle: "medium",
 });
 
+const UNKNOWN_MODALITY_COLOR = "#9CA3AF";
+const getModality = (value: string) =>  modalities.find((m) => m.value === value.toLowerCase());
 const dateRange = shallowRef();
 
 const KEYWORD_PREVIEW_LIMIT = 10;
@@ -570,7 +572,10 @@ watch([selectedKeywords, dateRange, externalFilter, appliedSearch, selectedModal
                     <div 
                       v-for="modalityRecord in dataset.modalities.filter(m => m.fileCount !== 0)"
                       :class="['h-full shrink-0']"
-                      :style="{width: `${(modalityRecord.fileCount / dataset.modalityFileCount) * 100}%`, backgroundColor: `${modalities.find(m => m.value == modalityRecord.modality)?.color ?? 'gray'}`}"
+                      :style="{
+                                width: `${(modalityRecord.fileCount / dataset.modalityFileCount) * 100}%`, 
+                                backgroundColor: getModality(modalityRecord.modality.toLowerCase())?.color ?? UNKNOWN_MODALITY_COLOR
+                              }"
                     ></div>
                 
                   </div>
@@ -583,17 +588,17 @@ watch([selectedKeywords, dateRange, externalFilter, appliedSearch, selectedModal
                         'inline-flex items-center gap-2 rounded-lg border px-3 py-0.5',
                       ]",
                       :style="{
-                                backgroundColor: `${modalities.find(m => m.value == modalityRecord.modality)?.badgeColor ?? 'gray'}`, 
-                                borderColor: `${modalities.find(m => m.value == modalityRecord.modality)?.borderColor ?? 'gray'}`
+                                backgroundColor: getModality(modalityRecord.modality)?.badgeColor ?? UNKNOWN_MODALITY_COLOR, 
+                                borderColor: getModality(modalityRecord.modality)?.borderColor ?? UNKNOWN_MODALITY_COLOR
                               }"
                     >
                       <span 
                         aria-hidden="true"
                         :class="['size-2 shrink-0 rounded-full']"
-                        :style="{backgroundColor: `${modalities.find(m => m.value == modalityRecord.modality)?.color ?? 'gray'}`}"
+                        :style="{backgroundColor: getModality(modalityRecord.modality)?.color ?? UNKNOWN_MODALITY_COLOR}"
                       ></span>
                       <span class="flex items-baseline gap-1">
-                        <span class="text-sm font-medium ">{{ modalities.find(m => m.value == modalityRecord.modality)?.shortLabel ?? modalityRecord.modality.toLowerCase() }}</span>
+                        <span class="text-sm font-medium ">{{ getModality(modalityRecord.modality)?.shortLabel ?? modalityRecord.modality.toLowerCase() }}</span>
                         <span class="tabular-nums text-xs text-gray-500">{{ formatFileCount(modalityRecord.fileCount) }}</span>
                       </span>
                     </div>
