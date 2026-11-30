@@ -193,7 +193,8 @@ const hasActiveFilters = computed(() => {
     selectedKeywords.value.length ||
     dateRange.value !== undefined ||
     externalFilter.value !== "all" ||
-    appliedSearch.value !== "" 
+    appliedSearch.value !== ""  ||
+    selectedModalities.value.length
   );
 });
 
