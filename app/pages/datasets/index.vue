@@ -461,7 +461,8 @@ watch([selectedKeywords, dateRange, externalFilter, appliedSearch, selectedModal
             <div class="flex gap-4 text-sm text-gray-600">
               <span>
                 Showing
-                <strong class="text-gray-900">{{(page * ITEMS_PER_PAGE) - (ITEMS_PER_PAGE - 1)}} - {{ page * ITEMS_PER_PAGE }}</strong>
+                <strong v-if="totalDatasets" class="text-gray-900">{{(page * ITEMS_PER_PAGE) - (ITEMS_PER_PAGE - 1)}} - {{ page * ITEMS_PER_PAGE }}</strong>
+                <strong v-else class="text-gray-900">0</strong>
                 of
                 <strong class="text-gray-900">{{ totalDatasets }}</strong>
                 {{ totalDatasets === 1 ? "dataset" : "datasets" }}
