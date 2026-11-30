@@ -177,7 +177,7 @@ const searchDatasets = () => {
 };
 
 const resetFilters = () => {
-  selectedKeywords.value = "";
+  selectedKeywords.value = [];
   dateRange.value = undefined;
   externalFilter.value = "all";
   appliedSearch.value = "";
@@ -190,7 +190,7 @@ const resetFilters = () => {
 
 const hasActiveFilters = computed(() => {
   return (
-    selectedKeywords.value !== "" ||
+    selectedKeywords.value.length ||
     dateRange.value !== undefined ||
     externalFilter.value !== "all" ||
     appliedSearch.value !== "" 
