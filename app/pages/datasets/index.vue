@@ -666,6 +666,11 @@ watch([selectedKeywords, dateRange, externalFilter, appliedSearch, selectedModal
                 </div>
               </UCard>
             </NuxtLink>
+
+            <div class="flex min-h-64 items-center justify-center">
+              <p v-if="totalDatasets < 1" class="text-gray-800 text-center">No results found</p>
+
+            </div>
           </OverlayLoader>
 
           <div v-if="totalPages > 1" class="mt-6 flex justify-center">
