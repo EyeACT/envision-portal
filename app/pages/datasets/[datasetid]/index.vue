@@ -259,7 +259,7 @@ onMounted(() => {
                   v-if="dataset?.access"
                   color="error"
                   variant="subtle"
-                  :icon="repositorySources.find(s => s.name == dataset.access.datasetSource.toLowerCase())?.icon"
+                  :icon="repositorySources.find(s => s.name == dataset.access.datasetSource?.toLowerCase())?.icon ?? 'i-lucide-files'"
                   class="mt-2 w-max"
                 >
                   {{ dataset.access.datasetSource }}
