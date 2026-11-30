@@ -507,7 +507,7 @@ watch([selectedKeywords, dateRange, externalFilter, appliedSearch, selectedModal
                           "
                         >
                           <UBadge
-                            :icon="repositorySources.find(rs => rs.name.toLowerCase() === dataset.datasetSource.toLowerCase())?.icon"
+                            :icon="repositorySources.find(rs => rs.name.toLowerCase() === dataset.datasetSource.toLowerCase())?.icon ?? 'i-lucide-files'"
                             :color="dataset.datasetSource !== '' ? 'error' : 'primary'"
                             variant="subtle"
                           >
@@ -588,7 +588,7 @@ watch([selectedKeywords, dateRange, externalFilter, appliedSearch, selectedModal
                         :style="{backgroundColor: `${modalities.find(m => m.value == modalityRecord.modality)?.color ?? 'gray'}`}"
                       ></span>
                       <span class="flex items-baseline gap-1">
-                        <span class="text-sm font-medium ">{{ modalities.find(m => m.value == modalityRecord.modality)?.shortLabel }}</span>
+                        <span class="text-sm font-medium ">{{ modalities.find(m => m.value == modalityRecord.modality)?.shortLabel ?? modalityRecord.modality.toLowerCase() }}</span>
                         <span class="tabular-nums text-xs text-gray-500">{{ formatFileCount(modalityRecord.fileCount) }}</span>
                       </span>
                     </div>
