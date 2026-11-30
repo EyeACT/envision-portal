@@ -301,7 +301,7 @@ watch([selectedKeywords, dateRange, externalFilter, appliedSearch, selectedModal
         <div class="flex flex-col">
           <h2 class="text-lg font-semibold">Filters</h2>
           <div class="w-full md:w-[22rem] md:shrink-0">
-            <UAccordion type="multiple" :items="items">
+            <UAccordion type="multiple" :items="items" :default-value="items.map((_ZodString, index) => String(index))">
               <template #content="{ item }">
                 <div v-if="item.label === 'Keywords'" class="p-2">
                   <UInputTags
