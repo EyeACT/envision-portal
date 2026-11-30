@@ -21,7 +21,7 @@ type ExternalFilter = "all" | "external" | "non-external";
 const externalFilter = ref<ExternalFilter>("all");
 const selectedModalities = ref<string[]>([])
 const selectedImageRange = ref<ImageRange>("any")
-type DatasetSort = "relevance" | "modality_count"
+type DatasetSort = "relevance" | "best_match"
 const sortBy = ref<DatasetSort>("relevance")
 
 const df = new DateFormatter("en-US", {
