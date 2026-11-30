@@ -3,7 +3,8 @@ import dayjs from "dayjs";
 import { DateFormatter, getLocalTimeZone } from "@internationalized/date";
 import type { AccordionItem } from "@nuxt/ui";
 import type { DiscoveryDatasetList } from "#shared/types/dataset";
-import {repositorySources, modalities} from "#shared/constants/repositorySources";
+import {repositorySources} from "#shared/constants/repositorySources";
+import {modalities} from "#shared/constants/modalities"
 definePageMeta({ layout: "public" });
 
 useSeoMeta({

@@ -1,9 +1,8 @@
 <script setup lang="ts">
 import dayjs from "dayjs";
 import type { InternalApi } from "nitropack/types";
-import {repositorySources, modalities} from "#shared/constants/repositorySources";
-
-console.log(repositorySources)
+import {repositorySources} from "#shared/constants/repositorySources";
+import {modalities} from "#shared/constants/modalities"
 
 definePageMeta({
   layout: "public",
