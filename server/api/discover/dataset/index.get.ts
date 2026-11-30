@@ -71,7 +71,6 @@ export default defineEventHandler(async (event) => {
     Math.max(1, parseInt(String(query.limit || String(DEFAULT_LIMIT)), 10)),
   );
   const keywords = parseKeywords(query.keyword)
-  console.log(keywords)
   const modalities = parseModalities(query.modality)
   const dateFrom = typeof query.dateFrom === "string" ? query.dateFrom : null;
   const dateTo = typeof query.dateTo === "string" ? query.dateTo : null;
@@ -149,7 +148,6 @@ export default defineEventHandler(async (event) => {
   } 
 
   if(hasModality){
-    console.log("Filtering mby modality")
     filtered = filtered.filter((row) => {
       const currentDatasetModalities = getModalities(row.PublishedDatasetModality)
       return currentDatasetModalities.some((m) => {
