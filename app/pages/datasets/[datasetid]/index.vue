@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import dayjs from "dayjs";
 import type { InternalApi } from "nitropack/types";
+import {repositorySources} from "#shared/constants/repositorySources";
+import {modalities} from "#shared/constants/modalities"
+
 definePageMeta({
   layout: "public",
 });
@@ -68,15 +71,20 @@ if (dataset.value) {
   });
 }
 
-const modalityCategories: Record<string, any> = {}
+const modalityCategories: Record<string, {name: string, color: string}> = {}
 const modalityData : number []  = []
 dataset?.value?.modalities.forEach(element => {
+  const currentModality = modalities.find((item) => item.value === element.modality);
   modalityData.push(element.fileCount)
   modalityCategories[element.modality] = {
-    name: element.modality
+    name: currentModality?.shortLabel ?? element.modality,
+    color: currentModality?.color ?? "#9CA3AF"
   }
 });
 
+
+const imageCounts = dataset?.value?.fileSummary.imageFileCount ?? 0
+const masks = dataset?.value?.fileSummary.maskFileCount ?? 0
 
 const totalModalityFileCount = modalityData.reduce((acc, num) => acc + num, 0);
 
@@ -245,35 +253,98 @@ onMounted(() => {
                 </div>
               </div>
 
-              <UBadge class="mt-2 w-max" color="primary" variant="outline">
-                Version {{ dataset?.versionTitle }}
-              </UBadge>
+              <div class="mb-1 flex items-start gap-2">
+                <UBadge
+                  v-if="dataset?.access"
+                  color="error"
+                  variant="subtle"
+                  :icon="repositorySources.find(s => s.name == dataset.access.datasetSource?.toLowerCase())?.icon ?? 'i-lucide-files'"
+                  class="mt-2 w-max"
+                >
+                  {{ dataset.access.datasetSource }}
+                </UBadge>
+
+                <UBadge 
+                  v-else-if="!dataset?.external"
+                  color="primary"
+                  icon="i-lucide-eye"
+                  variant="subtle"
+                  class="mt-2 w-max"
+
+                  >
+                  Envision Portal
+                </UBadge>
+
+                <UBadge
+                  v-if="dataset?.access"
+                  color="warning"
+                  variant="subtle"
+                  icon="i-lucide-orbit"
+                  class="mt-2 w-max"
+                >
+                  Auto-discovered
+                </UBadge>
+
+                <UBadge class="mt-2 w-max" color="primary" variant="outline">
+                  Version {{ dataset?.versionTitle }}
+                </UBadge>
+              </div>
             </div>
 
             <div class="mt-3 flex flex-col gap-2">
               <div
-                class="w-max border-b border-dashed border-slate-300 font-medium"
                 v-if="
                   dataset?.metadata?.studyDescription?.conditionsModule
                     ?.keywordList &&
                   dataset?.metadata?.studyDescription?.conditionsModule
                     ?.keywordList?.length > 0
-                "
-              >
-                Keywords
+                ">
+                  <div
+                    class="w-max border-b border-dashed border-slate-300 font-medium"
+                    v-if="
+                      dataset?.metadata?.studyDescription?.conditionsModule
+                        ?.keywordList &&
+                      dataset?.metadata?.studyDescription?.conditionsModule
+                        ?.keywordList?.length > 0
+                    "
+                  >
+                    Keywords
+                  </div>
+
+                  <div class="flex flex-wrap gap-2">
+                    <UBadge
+                      v-for="item in dataset?.metadata?.studyDescription
+                        ?.conditionsModule?.keywordList"
+                      :key="item.keywordValue"
+                      color="primary"
+                      size="sm"
+                      variant="outline"
+                    >
+                      {{ item.keywordValue }}
+                    </UBadge>
+                  </div>
               </div>
 
-              <div class="flex flex-wrap gap-2">
-                <UBadge
-                  v-for="item in dataset?.metadata?.studyDescription
-                    ?.conditionsModule?.keywordList"
-                  :key="item.keywordValue"
-                  color="primary"
-                  size="sm"
-                  variant="outline"
-                >
-                  {{ item.keywordValue }}
-                </UBadge>
+              <div 
+                v-else-if="dataset?.metadata?.datasetDescription?.subject &&
+                          dataset?.metadata?.datasetDescription?.subject?.length > 0"
+              >
+                <div class="w-max border-b border-dashed border-slate-300 font-medium">
+                  Keywords
+                </div>
+
+                <div class="flex flex-wrap gap-2">
+                  <UBadge
+                    v-for="item in dataset?.metadata?.datasetDescription
+                      ?.subject"
+                    :key="item.subjectValue"
+                    color="primary"
+                    size="sm"
+                    variant="outline"
+                  >
+                    {{ item.subjectValue }}
+                  </UBadge>
+                </div>   
               </div>
 
               <div
@@ -342,25 +413,6 @@ onMounted(() => {
                 </UPopover>
               </NuxtLink>
 
-              <!-- <UDropdownMenu
-                v-else
-                :items="downloadDropdownItems"
-                :content="{
-                  align: 'end',
-                  side: 'bottom',
-                  sideOffset: 8,
-                }"
-                :ui="{
-                  content: 'w-max',
-                }"
-              >
-                <UButton
-                  label="Download"
-                  icon="line-md:download-loop"
-                  size="xl"
-                  color="primary"
-                />
-              </UDropdownMenu> -->
 
               <UButton
                 v-if="!dataset?.external"
@@ -656,31 +708,66 @@ onMounted(() => {
 
             <template #metrics>
               <h3 class="text-lg font-semibold">Dataset at a Glance</h3>
-              <UCard>
-                  <h2 class="mb-2 text-sm font-semibold text-gray-900 uppercase dark:text-white">Files Per Modality</h2>
-                  <div v-if="modalityData.length">    
-                    <DonutChart
-                      :data="modalityData"
-                      :tooltip-title-formatter="formatModalityTooltip"
-                      :categories="modalityCategories"
-                      variant="gradient"
-                      glow
-                      :height="200"
-                      :radius="80"
-                      :pad-angle="0.1"
-                      :arc-width="20"
-                    >
-                    </DonutChart>
-                  </div>
 
-                  <UAlert v-else
-                    color="info"
-                    variant="subtle"
-                    title="No confirmed modality data"
-                    role="status"
-                  />
+              <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
 
-              </UCard>
+                <UCard class="min-w-0">
+                    <h2 class="mb-2 text-sm font-semibold text-gray-900 uppercase dark:text-white">Files Per Modality</h2>
+                    <div v-if="modalityData.length">    
+                      <DonutChart
+                        :data="modalityData"
+                        :tooltip-title-formatter="formatModalityTooltip"
+                        :categories="modalityCategories"
+                        variant="gradient"
+                        glow
+                        :height="200"
+                        :radius="80"
+                        :pad-angle="0.1"
+                        :arc-width="20"
+                      >
+                      </DonutChart>
+                    </div>
+
+                    <UEmpty v-else
+                      title="No confirmed modality data"
+                      variant="subtle"
+                    />
+                </UCard>
+
+                <div class="flex flex-col min-w-0 gap-4">
+                  <UCard>
+                    <figure class="flex flex-col items-center gap-1 py-2 text-center">
+                        <data 
+                          class="text-3xl font-bold text-[var(--ui-primary)]"
+                          :value="imageCounts"
+                          >
+                          {{ (imageCounts).toLocaleString() }}
+                        </data>
+
+                        <figcaption> 
+                          <h3 class="text-sm font-medium">Image Files</h3>
+                        </figcaption>
+                    </figure>
+                  </UCard>
+
+                  <UCard>
+                    <figure class="flex flex-col items-center gap-1 py-2 text-center">
+                        <data 
+                          class="text-3xl font-bold text-[var(--ui-primary)]"
+                          :value="masks"
+                          >
+                          {{ (masks).toLocaleString() }}
+                        </data>
+
+                        <figcaption> 
+                          <h3 class="text-sm font-medium">Masks Included</h3>
+                        </figcaption>
+                    </figure>
+                  </UCard>
+                </div>
+
+              </div>
+
             </template>
           </UTabs>
         </div>
