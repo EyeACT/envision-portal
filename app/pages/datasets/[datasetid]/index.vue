@@ -729,11 +729,9 @@ onMounted(() => {
                       </DonutChart>
                     </div>
 
-                    <UAlert v-else
-                      color="info"
-                      variant="subtle"
+                    <UEmpty v-else
                       title="No confirmed modality data"
-                      role="status"
+                      variant="subtle"
                     />
                 </UCard>
 
