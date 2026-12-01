@@ -275,7 +275,7 @@ export default defineEventHandler(async (event) => {
       if (!modalityToTotalMap[modalityName]) {
         modalityToTotalMap[modalityName] = 0
       }
-      modalityToTotalMap[modalityName] = m.fileCount ?? 0
+      modalityToTotalMap[modalityName] += m.fileCount ?? 0
     })
 
     const extractionMethod = d.PublishedDatasetRegistrationDetails?.extractionMethod ?? ""
