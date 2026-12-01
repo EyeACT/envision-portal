@@ -484,7 +484,7 @@ watch([selectedKeywords, dateRange, externalFilter, appliedSearch, selectedModal
                 :items="sortOptions"
                 aria-label="Sort datasets"
                 class="w-48"
-                icon="i-lucide-sparkles"
+                icon="i-lucide-arrow-down-up"
                 />
             </div>
           </div>
