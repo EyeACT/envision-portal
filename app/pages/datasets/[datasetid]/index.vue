@@ -533,7 +533,7 @@ onMounted(() => {
                   class="flex justify-center pt-2"
                 >
                   <a
-                    :href="`https://beta.scholardata.io/datasets/${datasetIndexData?.datasetId}`"
+                    :href="`https://scholardata.io/datasets/${datasetIndexData?.datasetId}`"
                     target="_blank"
                     rel="noopener noreferrer"
                     class="inline-flex items-center gap-1 text-xs font-medium text-teal-600 no-underline hover:text-teal-700 hover:underline"
