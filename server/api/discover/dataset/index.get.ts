@@ -98,7 +98,6 @@ export default defineEventHandler(async (event) => {
   const hasExternalFilter = externalOnly !== null;
   const searchLower = hasSearch ? search.toLowerCase() : "";
   const hasImageCountFilter = imageCountMin !== null || imageCountMax !== null
-  const hasSortBy = sortBy !== null
 
   // 1. Get latest id per canonicalId (Prisma groupBy)
   const latestPerCanonical = await prisma.publishedDataset.groupBy({
@@ -225,17 +224,6 @@ export default defineEventHandler(async (event) => {
   if (total === 0) {
     return { data: [], total: 0 };
   }
-
-  if(hasSortBy) {
-    // order results based off modality count
-    if(sortBy === "relevance") {
-      filtered.sort((a,b) => {
-        return b.PublishedDatasetModality.reduce((total, modality) => total + (modality.fileCount ?? 0), 0) - a.PublishedDatasetModality.reduce((total, modality) => total + (modality.fileCount ?? 0), 0) 
-      })
-    }
-    // else best match - do nothing
-  }
-
 
   // Rows arrive newest first, so "newest" (and any unknown value) keeps that order
   type Row = (typeof filtered)[number];

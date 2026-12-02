@@ -22,7 +22,7 @@ type ExternalFilter = "all" | "external" | "non-external";
 const externalFilter = ref<ExternalFilter>("all");
 const selectedModalities = ref<string[]>([]);
 const selectedImageRange = ref<ImageRange>("any");
-type DatasetSort = "relevance" | "best_match";
+type DatasetSort = "relevance" | "newest" | "oldest" | "images" | "title";
 const sortBy = ref<DatasetSort>("relevance");
 
 const df = new DateFormatter("en-US", {
@@ -98,9 +98,7 @@ const queryParams = computed(() => {
     if (bounds.max !== undefined) params.imageCountMax = bounds.max;
   }
 
-  if (sortBy.value == "relevance") {
-    params.sortBy = sortBy.value;
-  }
+  params.sortBy = sortBy.value;
 
   return params;
 });
@@ -676,26 +674,24 @@ watch(
                   </div>
                 </div>
 
-                <div class="flex flex-wrap gap-2">
-                  <div class="flex flex-row gap-4">
-                    <div class="flex min-w-0 items-center gap-2">
+                <div class="flex flex-col gap-3">
+                  <div class="flex flex-wrap items-center gap-x-4 gap-y-1">
+                    <div class="flex items-center gap-2 whitespace-nowrap">
                       <Icon
                         name="i-lucide-image"
                         size="16"
                         class="shrink-0 text-gray-500"
                         aria-hidden="true"
                       />
-                      <span class="text-sm font-semibold"
-                        >{{
-                          formatFileCount(dataset.imageFileCount ?? 0)
-                        }}
-                        images</span
-                      >
+                      <span class="text-sm font-semibold">
+                        {{ formatFileCount(dataset.imageFileCount ?? 0) }}
+                        images
+                      </span>
                     </div>
 
                     <div
-                      class="flex min-w-0 items-center gap-2"
                       v-if="dataset.maskFileCount !== 0"
+                      class="flex items-center gap-2 whitespace-nowrap"
                     >
                       <Icon
                         name="i-lucide-files"
@@ -703,52 +699,52 @@ watch(
                         class="shrink-0 text-gray-500"
                         aria-hidden="true"
                       />
-                      <span class="text-sm font-semibold"
-                        >Includes
+                      <span class="text-sm font-semibold">
+                        Includes
                         {{ formatFileCount(dataset.maskFileCount ?? 0) }}
-                        masks</span
-                      >
+                        masks
+                      </span>
                     </div>
+                  </div>
 
-                    <div
-                      v-if="dataset.keywords && dataset.keywords.length > 0"
-                      class="flex min-w-0 items-center gap-2"
-                    >
-                      <Icon
-                        name="i-lucide-tag"
-                        size="16"
-                        class="shrink-0 text-gray-500"
-                        aria-hidden="true"
-                      />
+                  <div
+                    v-if="dataset.keywords && dataset.keywords.length > 0"
+                    class="flex min-w-0 items-start gap-2"
+                  >
+                    <Icon
+                      name="i-lucide-tag"
+                      size="16"
+                      class="mt-0.5 shrink-0 text-gray-500"
+                      aria-hidden="true"
+                    />
 
-                      <div class="flex min-w-0 flex-wrap items-center gap-2">
-                        <UBadge
-                          v-for="keyword in visibleKeywords(
-                            dataset.id,
-                            dataset.keywords,
-                          )"
-                          :key="keyword"
-                          variant="subtle"
-                          color="neutral"
-                          class="border-0 text-xs capitalize"
-                        >
-                          {{ keyword }}
-                        </UBadge>
+                    <div class="flex min-w-0 flex-wrap items-center gap-1.5">
+                      <UBadge
+                        v-for="keyword in visibleKeywords(
+                          dataset.id,
+                          dataset.keywords,
+                        )"
+                        :key="keyword"
+                        variant="subtle"
+                        color="neutral"
+                        class="border-0 text-xs capitalize"
+                      >
+                        {{ keyword }}
+                      </UBadge>
 
-                        <UButton
-                          v-if="dataset.keywords.length > KEYWORD_PREVIEW_LIMIT"
-                          size="xs"
-                          variant="link"
-                          class="px-1"
-                          @click.prevent.stop="toggleKeywords(dataset.id)"
-                        >
-                          {{
-                            expandedKeywords.has(dataset.id)
-                              ? "Show less"
-                              : `Show ${dataset.keywords.length - KEYWORD_PREVIEW_LIMIT} more`
-                          }}
-                        </UButton>
-                      </div>
+                      <UButton
+                        v-if="dataset.keywords.length > KEYWORD_PREVIEW_LIMIT"
+                        size="xs"
+                        variant="link"
+                        class="px-1"
+                        @click.prevent.stop="toggleKeywords(dataset.id)"
+                      >
+                        {{
+                          expandedKeywords.has(dataset.id)
+                            ? "Show less"
+                            : `Show ${dataset.keywords.length - KEYWORD_PREVIEW_LIMIT} more`
+                        }}
+                      </UButton>
                     </div>
                   </div>
                 </div>
