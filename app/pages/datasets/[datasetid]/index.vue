@@ -82,11 +82,25 @@ dataset?.value?.modalities.forEach(element => {
   }
 });
 
+const fileTypeData = Object.entries(
+  dataset.value?.fileSummary.fileTypeCounts ?? {}
+)
+.map(([extension, files]) => ({extension, files}))
+.sort((a,b) => b.files - a.files)
+
+const fileTypeCategories = {
+  files: {
+    name: "Files",
+    color: "var(--ui-primary)"
+  }
+}
 
 const imageCounts = dataset?.value?.fileSummary.imageFileCount ?? 0
 const masks = dataset?.value?.fileSummary.maskFileCount ?? 0
 
-const totalModalityFileCount = modalityData.reduce((acc, num) => acc + num, 0);
+const totalModalityFileCount = modalityData.reduce((acc, num) => acc + num, 0) ?? 0
+
+const totalFiles = dataset?.value?.external == false ? dataset?.value.data.fileCount : imageCounts ?? 0
 
 // TODO: Failure fallback tooltip if segment struct changes
 const formatModalityTooltip = (segment: unknown) => {
@@ -709,9 +723,69 @@ onMounted(() => {
             <template #metrics>
               <h3 class="text-lg font-semibold">Dataset at a Glance</h3>
 
-              <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+              <div class="grid grid-cols-1 gap-4 md:grid-cols-4">
 
-                <UCard class="min-w-0">
+                <UCard>
+                    <figure class="flex flex-col items-center gap-1 py-2 text-center">
+                        <data 
+                          class="text-3xl font-bold text-[var(--ui-primary)]"
+                          :value="totalFiles"
+                          >
+                          {{ (totalFiles).toLocaleString() }}
+                        </data>
+
+                        <figcaption> 
+                          <h3 class="text-sm font-medium">Total Files</h3>
+                        </figcaption>
+                    </figure>
+                </UCard>
+
+                <UCard>
+                    <figure class="flex flex-col items-center gap-1 py-2 text-center">
+                        <data 
+                          class="text-3xl font-bold text-[var(--ui-primary)]"
+                          :value="imageCounts"
+                          >
+                          {{ (imageCounts).toLocaleString() }}
+                        </data>
+
+                        <figcaption> 
+                          <h3 class="text-sm font-medium">Images</h3>
+                        </figcaption>
+                    </figure>
+                </UCard>
+
+                <UCard>
+                    <figure class="flex flex-col items-center gap-1 py-2 text-center">
+                        <data 
+                          class="text-3xl font-bold text-[var(--ui-primary)]"
+                          :value="masks"
+                          >
+                          {{ (masks).toLocaleString() }}
+                        </data>
+
+                        <figcaption> 
+                          <h3 class="text-sm font-medium">Masks</h3>
+                        </figcaption>
+                    </figure>
+                </UCard>
+
+                <UCard>
+                    <figure class="flex flex-col items-center gap-1 py-2 text-center">
+                        <data 
+                          class="text-3xl font-bold text-[var(--ui-primary)]"
+                          :value="masks"
+                          >
+                          {{ (totalModalityFileCount).toLocaleString() }}
+                        </data>
+
+                        <figcaption> 
+                          <h3 class="text-sm font-medium">Modalities</h3>
+                        </figcaption>
+                    </figure>
+                </UCard>
+
+                <UCard class="min-w-0 md:col-span-2">
                     <h2 class="mb-2 text-sm font-semibold text-gray-900 uppercase dark:text-white">Files Per Modality</h2>
                     <div v-if="modalityData.length">    
                       <DonutChart
@@ -734,37 +808,34 @@ onMounted(() => {
                     />
                 </UCard>
 
-                <div class="flex flex-col min-w-0 gap-4">
-                  <UCard>
-                    <figure class="flex flex-col items-center gap-1 py-2 text-center">
-                        <data 
-                          class="text-3xl font-bold text-[var(--ui-primary)]"
-                          :value="imageCounts"
-                          >
-                          {{ (imageCounts).toLocaleString() }}
-                        </data>
+                <UCard class="min-w-0 md:col-span-2">
+                    <h2 class="mb-2 text-sm font-semibold text-gray-900 uppercase dark:text-white">Files Formats</h2>
+                    <div v-if="modalityData.length">    
+                      <BarChart
+                        :data="fileTypeData"
+                        :height="400"
+                        :categories="fileTypeCategories"
+                        :y-axis="['files']"
+                        :y-axis-config="{ tickTextFontSize: '8px', tickTextAlign: 'right' }"
+                        :x-num-ticks="fileTypeData.length"
+                        :radius="3"
+                        :y-grid-line="true"
+                        x-axis="extension"
+                        :x-axis-config="{tickTextAlign: 'right'}"
+                        :legend-position="LegendPosition.TopRight"
+                        :hide-legend="true"
+                        :bar-padding="1"
+                        orientation="horizontal"
+                        aria-label="Files by extension"
+                        aria-description="Number of files grouped by extension."
+                      />
+                    </div>
 
-                        <figcaption> 
-                          <h3 class="text-sm font-medium">Image Files</h3>
-                        </figcaption>
-                    </figure>
-                  </UCard>
-
-                  <UCard>
-                    <figure class="flex flex-col items-center gap-1 py-2 text-center">
-                        <data 
-                          class="text-3xl font-bold text-[var(--ui-primary)]"
-                          :value="masks"
-                          >
-                          {{ (masks).toLocaleString() }}
-                        </data>
-
-                        <figcaption> 
-                          <h3 class="text-sm font-medium">Masks Included</h3>
-                        </figcaption>
-                    </figure>
-                  </UCard>
-                </div>
+                    <UEmpty v-else
+                      title="No confirmed extension data"
+                      variant="subtle"
+                    />
+                </UCard>
 
               </div>
 
