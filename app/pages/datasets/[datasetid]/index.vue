@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import dayjs from "dayjs";
 import type { InternalApi } from "nitropack/types";
-import {repositorySources} from "#shared/constants/repositorySources";
-import {modalities} from "#shared/constants/modalities"
+import { repositorySources } from "#shared/constants/repositorySources";
+import { modalities } from "#shared/constants/modalities";
 
 definePageMeta({
   layout: "public",
@@ -71,15 +71,17 @@ if (dataset.value) {
   });
 }
 
-const modalityCategories: Record<string, {name: string, color: string}> = {}
-const modalityData : number []  = []
-dataset?.value?.modalities.forEach(element => {
-  const currentModality = modalities.find((item) => item.value === element.modality);
-  modalityData.push(element.fileCount)
+const modalityCategories: Record<string, { name: string; color: string }> = {};
+const modalityData: number[] = [];
+dataset?.value?.modalities.forEach((element) => {
+  const currentModality = modalities.find(
+    (item) => item.value === element.modality,
+  );
+  modalityData.push(element.fileCount);
   modalityCategories[element.modality] = {
     name: currentModality?.shortLabel ?? element.modality,
-    color: currentModality?.color ?? "#9CA3AF"
-  }
+    color: currentModality?.color ?? "#9CA3AF",
+  };
 });
 
 const fileTypeData = Object.entries(
@@ -104,9 +106,9 @@ const totalFiles = dataset?.value?.external == false ? dataset?.value.data.fileC
 
 // TODO: Failure fallback tooltip if segment struct changes
 const formatModalityTooltip = (segment: unknown) => {
-  let percent = Math.floor((segment.value / totalModalityFileCount) * 100)
-  return `${segment.value} files (${percent}%)`
-}
+  let percent = Math.floor((segment.value / totalModalityFileCount) * 100);
+  return `${segment.value} files (${percent}%)`;
+};
 
 const tabItems = [
   {
@@ -114,11 +116,15 @@ const tabItems = [
     label: "About",
     slot: "about",
   },
-  {
-    icon: "solar:bill-list-bold",
-    label: "Study Metadata",
-    slot: "study-metadata",
-  },
+  ...(dataset.value?.external
+    ? []
+    : [
+        {
+          icon: "solar:bill-list-bold",
+          label: "Study Metadata",
+          slot: "study-metadata",
+        },
+      ]),
   {
     icon: "solar:folder-with-files-line-duotone",
     label: "Dataset Metadata",
@@ -148,8 +154,8 @@ const tabItems = [
   {
     icon: "solar:graph-up-line-duotone",
     label: "Metrics",
-    slot: "metrics"
-  }
+    slot: "metrics",
+  },
 ];
 
 const accessType = computed(() => {
@@ -272,20 +278,24 @@ onMounted(() => {
                   v-if="dataset?.access"
                   color="error"
                   variant="subtle"
-                  :icon="repositorySources.find(s => s.name == dataset.access.datasetSource?.toLowerCase())?.icon ?? 'i-lucide-files'"
+                  :icon="
+                    repositorySources.find(
+                      (s) =>
+                        s.name == dataset.access.datasetSource?.toLowerCase(),
+                    )?.icon ?? 'i-lucide-files'
+                  "
                   class="mt-2 w-max"
                 >
                   {{ dataset.access.datasetSource }}
                 </UBadge>
 
-                <UBadge 
+                <UBadge
                   v-else-if="!dataset?.external"
                   color="primary"
                   icon="i-lucide-eye"
                   variant="subtle"
                   class="mt-2 w-max"
-
-                  >
+                >
                   Envision Portal
                 </UBadge>
 
@@ -312,38 +322,43 @@ onMounted(() => {
                     ?.keywordList &&
                   dataset?.metadata?.studyDescription?.conditionsModule
                     ?.keywordList?.length > 0
-                ">
-                  <div
-                    class="w-max border-b border-dashed border-slate-300 font-medium"
-                    v-if="
-                      dataset?.metadata?.studyDescription?.conditionsModule
-                        ?.keywordList &&
-                      dataset?.metadata?.studyDescription?.conditionsModule
-                        ?.keywordList?.length > 0
-                    "
-                  >
-                    Keywords
-                  </div>
+                "
+              >
+                <div
+                  class="w-max border-b border-dashed border-slate-300 font-medium"
+                  v-if="
+                    dataset?.metadata?.studyDescription?.conditionsModule
+                      ?.keywordList &&
+                    dataset?.metadata?.studyDescription?.conditionsModule
+                      ?.keywordList?.length > 0
+                  "
+                >
+                  Keywords
+                </div>
 
-                  <div class="flex flex-wrap gap-2">
-                    <UBadge
-                      v-for="item in dataset?.metadata?.studyDescription
-                        ?.conditionsModule?.keywordList"
-                      :key="item.keywordValue"
-                      color="primary"
-                      size="sm"
-                      variant="outline"
-                    >
-                      {{ item.keywordValue }}
-                    </UBadge>
-                  </div>
+                <div class="flex flex-wrap gap-2">
+                  <UBadge
+                    v-for="item in dataset?.metadata?.studyDescription
+                      ?.conditionsModule?.keywordList"
+                    :key="item.keywordValue"
+                    color="primary"
+                    size="sm"
+                    variant="outline"
+                  >
+                    {{ item.keywordValue }}
+                  </UBadge>
+                </div>
               </div>
 
-              <div 
-                v-else-if="dataset?.metadata?.datasetDescription?.subject &&
-                          dataset?.metadata?.datasetDescription?.subject?.length > 0"
+              <div
+                v-else-if="
+                  dataset?.metadata?.datasetDescription?.subject &&
+                  dataset?.metadata?.datasetDescription?.subject?.length > 0
+                "
               >
-                <div class="w-max border-b border-dashed border-slate-300 font-medium">
+                <div
+                  class="w-max border-b border-dashed border-slate-300 font-medium"
+                >
                   Keywords
                 </div>
 
@@ -358,7 +373,7 @@ onMounted(() => {
                   >
                     {{ item.subjectValue }}
                   </UBadge>
-                </div>   
+                </div>
               </div>
 
               <div
@@ -426,7 +441,6 @@ onMounted(() => {
                   </template>
                 </UPopover>
               </NuxtLink>
-
 
               <UButton
                 v-if="!dataset?.external"
@@ -533,13 +547,6 @@ onMounted(() => {
                   </div>
                 </div>
 
-                <p
-                  class="mt-3 flex items-center justify-center gap-1 text-xs text-yellow-500"
-                >
-                  <UIcon name="i-heroicons-exclamation-triangle" />
-                  Platform is currently in beta
-                </p>
-
                 <USeparator class="my-1" type="dashed" />
 
                 <div
@@ -547,7 +554,7 @@ onMounted(() => {
                   class="flex justify-center pt-2"
                 >
                   <a
-                    :href="`https://beta.scholardata.io/datasets/${datasetIndexData?.datasetId}`"
+                    :href="`https://scholardata.io/datasets/${datasetIndexData?.datasetId}`"
                     target="_blank"
                     rel="noopener noreferrer"
                     class="inline-flex items-center gap-1 text-xs font-medium text-teal-600 no-underline hover:text-teal-700 hover:underline"
@@ -802,10 +809,11 @@ onMounted(() => {
                       </DonutChart>
                     </div>
 
-                    <UEmpty v-else
-                      title="No confirmed modality data"
-                      variant="subtle"
-                    />
+                  <UEmpty
+                    v-else
+                    title="No confirmed modality data"
+                    variant="subtle"
+                  />
                 </UCard>
 
                 <UCard class="min-w-0 md:col-span-2">
@@ -838,7 +846,6 @@ onMounted(() => {
                 </UCard>
 
               </div>
-
             </template>
           </UTabs>
         </div>

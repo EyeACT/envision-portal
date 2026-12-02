@@ -15,7 +15,7 @@ export default defineEventHandler(async (event) => {
   }
 
   const doi = encodeURIComponent(publishedDataset.doi);
-  const url = `https://beta.scholardata.io/api/v1/datasets/by-doi?doi=${doi}`;
+  const url = `https://scholardata.io/api/v1/datasets/by-doi?doi=${doi}`;
 
   const response = await fetch(url, { method: "GET" });
 
@@ -23,6 +23,13 @@ export default defineEventHandler(async (event) => {
     throw createError({
       message: `Scholardata API error: ${response.statusText}`,
       statusCode: response.status,
+    });
+  }
+
+  if (!response.headers.get("content-type")?.includes("application/json")) {
+    throw createError({
+      message: `Scholardata API returned non-JSON response from ${url}`,
+      statusCode: 502,
     });
   }
 

@@ -98,11 +98,11 @@ export default defineEventHandler(async (event) => {
   const hasExternalFilter = externalOnly !== null;
   const searchLower = hasSearch ? search.toLowerCase() : "";
   const hasImageCountFilter = imageCountMin !== null || imageCountMax !== null
-  const hasSortBy = sortBy !== null
 
   // 1. Get latest id per canonicalId (Prisma groupBy)
   const latestPerCanonical = await prisma.publishedDataset.groupBy({
     by: ["canonicalId"],
+    where: { duplicateOfId: null },
     _max: { id: true },
   });
 
@@ -226,17 +226,6 @@ export default defineEventHandler(async (event) => {
     return { data: [], total: 0 };
   }
 
-  if(hasSortBy) {
-    // order results based off modality count
-    if(sortBy === "relevance") {
-      filtered.sort((a,b) => {
-        return b.PublishedDatasetModality.reduce((total, modality) => total + (modality.fileCount ?? 0), 0) - a.PublishedDatasetModality.reduce((total, modality) => total + (modality.fileCount ?? 0), 0) 
-      })
-    }
-    // else best match - do nothing
-  }
-
-
   // Rows arrive newest first, so "newest" (and any unknown value) keeps that order
   type Row = (typeof filtered)[number];
   const modalityCount = (d:Row) => d.PublishedDatasetModality.filter((m) => (m.fileCount ?? 0) > 0).length;
@@ -276,13 +265,14 @@ export default defineEventHandler(async (event) => {
         modalityToTotalMap[modalityName] = 0
       }
       modalityToTotalMap[modalityName] += m.fileCount ?? 0
+      // "Eye Images Classified" counts only images the modality CNN classified
+      totalImageFiles += m.fileCount ?? 0
     })
 
     const extractionMethod = d.PublishedDatasetRegistrationDetails?.extractionMethod ?? ""
     sourceToTotalMap[extractionMethod] = (sourceToTotalMap[extractionMethod] ?? 0) + 1
     const datasetSource = d.PublishedDatasetRegistrationDetails?.datasetSource ?? ""
     repositoryToTotalMap[datasetSource] = (repositoryToTotalMap[datasetSource] ?? 0) + 1;
-    totalImageFiles += d.PublishedDatasetFileSummary?.imageFileCount || 0
   })
 
   
@@ -298,7 +288,7 @@ export default defineEventHandler(async (event) => {
 const [versionCounts, pageMetadata] = await Promise.all([
   prisma.publishedDataset.groupBy({
     by: ["canonicalId"],
-    where: { canonicalId: { in: canonicalIds } },
+    where: { canonicalId: { in: canonicalIds }, duplicateOfId: null },
     _count: { id: true },
   }),
   prisma.publishedDataset.findMany({
