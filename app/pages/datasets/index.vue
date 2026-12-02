@@ -583,7 +583,11 @@ watch(
                           </UBadge>
                         </UTooltip>
 
-                        <UBadge color="neutral" variant="outline">
+                        <UBadge
+                          v-if="dataset.versionTitle"
+                          color="neutral"
+                          variant="outline"
+                        >
                           Version {{ dataset.versionTitle }}
                         </UBadge>
                       </div>

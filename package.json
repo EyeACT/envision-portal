@@ -28,7 +28,8 @@
     "scripts:process:task-queue:watch": "tsx ./scripts/process-task-queue.ts --watch",
     "scripts:restore:draft": "tsx ./scripts/restore-draft.ts",
     "metrics:snapshot": "npx tsx ./scripts/compute-metrics-snapshot.ts",
-    "scripts:import:image-analysis": "tsx ./scripts/import-image-analysis.ts"
+    "scripts:import:image-analysis": "tsx ./scripts/import-image-analysis.ts",
+    "scripts:find:figshare-duplicates": "tsx ./scripts/find-figshare-duplicates.ts"
   },
   "dependencies": {
     "@azure/storage-blob": "12.34.0",

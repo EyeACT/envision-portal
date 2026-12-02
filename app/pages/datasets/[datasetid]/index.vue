@@ -294,7 +294,12 @@ onMounted(() => {
                   Auto-discovered
                 </UBadge>
 
-                <UBadge class="mt-2 w-max" color="primary" variant="outline">
+                <UBadge
+                  v-if="dataset?.versionTitle"
+                  class="mt-2 w-max"
+                  color="primary"
+                  variant="outline"
+                >
                   Version {{ dataset?.versionTitle }}
                 </UBadge>
               </div>
