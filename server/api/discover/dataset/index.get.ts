@@ -276,13 +276,14 @@ export default defineEventHandler(async (event) => {
         modalityToTotalMap[modalityName] = 0
       }
       modalityToTotalMap[modalityName] += m.fileCount ?? 0
+      // "Eye Images Classified" counts only images the modality CNN classified
+      totalImageFiles += m.fileCount ?? 0
     })
 
     const extractionMethod = d.PublishedDatasetRegistrationDetails?.extractionMethod ?? ""
     sourceToTotalMap[extractionMethod] = (sourceToTotalMap[extractionMethod] ?? 0) + 1
     const datasetSource = d.PublishedDatasetRegistrationDetails?.datasetSource ?? ""
     repositoryToTotalMap[datasetSource] = (repositoryToTotalMap[datasetSource] ?? 0) + 1;
-    totalImageFiles += d.PublishedDatasetFileSummary?.imageFileCount || 0
   })
 
   

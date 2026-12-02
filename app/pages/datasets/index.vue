@@ -3,8 +3,8 @@ import dayjs from "dayjs";
 import { DateFormatter, getLocalTimeZone } from "@internationalized/date";
 import type { AccordionItem } from "@nuxt/ui";
 import type { DiscoveryDatasetList } from "#shared/types/dataset";
-import {repositorySources} from "#shared/constants/repositorySources";
-import {modalities} from "#shared/constants/modalities"
+import { repositorySources } from "#shared/constants/repositorySources";
+import { modalities } from "#shared/constants/modalities";
 definePageMeta({ layout: "public" });
 
 useSeoMeta({
@@ -13,24 +13,25 @@ useSeoMeta({
 
 const toast = useToast();
 
-type ImageRange = "any" | "under100" | "100to999" | "1000to9999" | "10000plus"
+type ImageRange = "any" | "under100" | "100to999" | "1000to9999" | "10000plus";
 const ITEMS_PER_PAGE = 5;
 const page = ref(1);
 const selectedKeywords = ref<string[]>([]);
 const searchQuery = ref<string>("");
 type ExternalFilter = "all" | "external" | "non-external";
 const externalFilter = ref<ExternalFilter>("all");
-const selectedModalities = ref<string[]>([])
-const selectedImageRange = ref<ImageRange>("any")
-type DatasetSort = "relevance" | "best_match"
-const sortBy = ref<DatasetSort>("relevance")
+const selectedModalities = ref<string[]>([]);
+const selectedImageRange = ref<ImageRange>("any");
+type DatasetSort = "relevance" | "best_match";
+const sortBy = ref<DatasetSort>("relevance");
 
 const df = new DateFormatter("en-US", {
   dateStyle: "medium",
 });
 
 const UNKNOWN_MODALITY_COLOR = "#9CA3AF";
-const getModality = (value: string) =>  modalities.find((m) => m.value === value.toLowerCase());
+const getModality = (value: string) =>
+  modalities.find((m) => m.value === value.toLowerCase());
 const dateRange = shallowRef();
 
 const KEYWORD_PREVIEW_LIMIT = 10;
@@ -62,7 +63,7 @@ const queryParams = computed(() => {
     page: page.value,
     limit: ITEMS_PER_PAGE,
   };
-  
+
   if (appliedSearch.value) {
     params.search = appliedSearch.value;
   }
@@ -72,7 +73,7 @@ const queryParams = computed(() => {
   }
 
   if (selectedModalities.value.length > 0) {
-    params.modality = selectedModalities.value
+    params.modality = selectedModalities.value;
   }
 
   if (dateRange.value?.start) {
@@ -91,14 +92,14 @@ const queryParams = computed(() => {
     params.external = "false";
   }
 
-  if(selectedImageRange.value !== "any") {
-    const bounds = imageRangeBounds[selectedImageRange.value]
-    if(bounds.min !== undefined) params.imageCountMin = bounds.min 
-    if(bounds.max !== undefined) params.imageCountMax = bounds.max
+  if (selectedImageRange.value !== "any") {
+    const bounds = imageRangeBounds[selectedImageRange.value];
+    if (bounds.min !== undefined) params.imageCountMin = bounds.min;
+    if (bounds.max !== undefined) params.imageCountMax = bounds.max;
   }
 
-  if(sortBy.value == "relevance") {
-    params.sortBy = sortBy.value
+  if (sortBy.value == "relevance") {
+    params.sortBy = sortBy.value;
   }
 
   return params;
@@ -130,10 +131,14 @@ if (error.value) {
 
 const datasets = computed(() => response.value?.data ?? []);
 const totalDatasets = computed(() => response.value?.total ?? 0);
-const totalModalityFiles = computed(() => response.value?.modalityToTotalMap ?? {})
-const totalSources = computed(() => response.value?.sourceToTotalMap ?? {})
-const totalrepositorySources = computed(() => response.value?.repositoryToTotalMap)
-const totalImageFiles = computed(() => response.value?.totalImageFiles)
+const totalModalityFiles = computed(
+  () => response.value?.modalityToTotalMap ?? {},
+);
+const totalSources = computed(() => response.value?.sourceToTotalMap ?? {});
+const totalrepositorySources = computed(
+  () => response.value?.repositoryToTotalMap,
+);
+const totalImageFiles = computed(() => response.value?.totalImageFiles);
 const totalPages = computed(() =>
   Math.max(1, Math.ceil(totalDatasets.value / ITEMS_PER_PAGE)),
 );
@@ -146,31 +151,30 @@ const getDaysAgo = (date: string | Date): string => {
     : `${Math.abs(daysAgo)} day${Math.abs(daysAgo) > 1 ? "s" : ""} ago`;
 };
 
-
 const formatFileCount = (fileCount: number) => {
   if (fileCount >= 1000000) {
-    const millions = (Math.round(fileCount / 100000) / 10).toFixed(1)
-    return `${millions.replace(/\.0$/, '')}M`
+    const millions = (Math.round(fileCount / 100000) / 10).toFixed(1);
+    return `${millions.replace(/\.0$/, "")}M`;
   }
 
   if (fileCount >= 1000) {
     const roundedThousands = Math.round(fileCount / 100) / 10;
 
     if (roundedThousands >= 1000) {
-      return `1M`
+      return `1M`;
     }
 
-    return `${roundedThousands.toFixed(1).replace(/\.0$/, '')}k+`
+    return `${roundedThousands.toFixed(1).replace(/\.0$/, "")}k+`;
   }
 
-  return fileCount.toString()
-}
+  return fileCount.toString();
+};
 
 const items = ref<AccordionItem[]>([
-  { content: "",  label: "Imaging Modality" },
-  { content: "", label: "Source"},
+  { content: "", label: "Imaging Modality" },
+  { content: "", label: "Data Repository" },
   { content: "", label: "Publication Year" },
-  { content: "", label: "Number of Images"},
+  { content: "", label: "Number of Images" },
   { content: "", label: "Keywords" },
 ]);
 
@@ -186,9 +190,9 @@ const resetFilters = () => {
   appliedSearch.value = "";
   searchQuery.value = "";
   page.value = 1;
-  selectedModalities.value = []
-  selectedImageRange.value = "any"
-  sortBy.value = "relevance"
+  selectedModalities.value = [];
+  selectedImageRange.value = "any";
+  sortBy.value = "relevance";
 };
 
 const hasActiveFilters = computed(() => {
@@ -196,31 +200,30 @@ const hasActiveFilters = computed(() => {
     selectedKeywords.value.length ||
     dateRange.value !== undefined ||
     externalFilter.value !== "all" ||
-    appliedSearch.value !== ""  ||
+    appliedSearch.value !== "" ||
     selectedModalities.value.length
   );
 });
 
 const sourceItems = [
-  {label: "All sources", value: "all", count: 8267},
-  {label: "Deposited on Envision Portal", value: "non-external", count: 8265},
-  {label: "Registered from external repository", value: "external", count: 2},
-]
-
+  { label: "All sources", value: "all", count: 8267 },
+  { label: "Deposited on Envision Portal", value: "non-external", count: 8265 },
+  { label: "Registered from external repository", value: "external", count: 2 },
+];
 
 const numberOfImages = [
-  {label: "Any number", value: "any"}, // no filter
-  {label: "Fewer Than 100", value: "under100"}, 
-  {label: "100 - 999", value: "100to999"},
-  {label: "1000 - 9,999", value: "1000to9999"},
-  {label: "10,000 or more", value: "10000plus"},
-]
+  { label: "Any number", value: "any" }, // no filter
+  { label: "Fewer Than 100", value: "under100" },
+  { label: "100 - 999", value: "100to999" },
+  { label: "1000 - 9,999", value: "1000to9999" },
+  { label: "10,000 or more", value: "10000plus" },
+];
 
 const imageRangeBounds = {
-  under100: {min: 0, max: 99},
-  "100to999": {min: 100, max: 999},
-  "1000to9999": {min: 1000, max: 9999},
-  "10000plus": {min: 10000},
+  under100: { min: 0, max: 99 },
+  "100to999": { min: 100, max: 999 },
+  "1000to9999": { min: 1000, max: 9999 },
+  "10000plus": { min: 10000 },
 } as const;
 
 const sortOptions = [
@@ -229,84 +232,103 @@ const sortOptions = [
   { label: "Oldest", value: "oldest" },
   { label: "Most images", value: "images" },
   { label: "Title (A–Z)", value: "title" },
-]
+];
 
 const getSourceValue = (label: string) => {
-  if(label === "Deposited on Envision Portal") {
-      return totalSources.value[""]
+  if (label === "Deposited on Envision Portal") {
+    return totalSources.value[""];
   } else if (label === "Registered from external repository") {
-      return totalSources.value["Automatic Registration"]
+    return totalSources.value["Automatic Registration"];
   } else {
-      return totalDatasets
+    return totalDatasets;
   }
-}
-
+};
 
 // When filters change, go back to page 1
-watch([selectedKeywords, dateRange, externalFilter, appliedSearch, selectedModalities, sortBy, selectedImageRange], () => {
-  page.value = 1;
-});
+watch(
+  [
+    selectedKeywords,
+    dateRange,
+    externalFilter,
+    appliedSearch,
+    selectedModalities,
+    sortBy,
+    selectedImageRange,
+  ],
+  () => {
+    page.value = 1;
+  },
+);
 </script>
 
 <template>
   <div>
     <UContainer>
-    <div class="border-b border-gray-200 pb-4 space-y-4">
-      <h1 class="text-sm font-medium text-green-500">Find datasets</h1>
-      <h2 class="text-xl font-semibold">Discover ophthalmic imaging datasets</h2>
-      <p>Search datasets deposited on the Envision Portal and registered from Zenodo and Figshare.
-        Imaging modalities are detected automatically by analyzing the image files in each dataset.
-      </p>
-      
-      <!-- search bar -->
-      <div class="flex items-center gap-2">
-        <UInput
-          v-model="searchQuery"
-          type="text"
-          icon="i-lucide-search"
-          placeholder="Search titles, descriptions, and keywords"
-          @keyup.enter="searchDatasets"
-        />
+      <div class="space-y-4 border-b border-gray-200 pb-4">
+        <h1 class="text-xl font-semibold">
+          Discover ophthalmic imaging datasets
+        </h1>
+        <p>
+          Search datasets deposited on the Envision Portal and registered from
+          Zenodo and Figshare. Imaging modalities are detected automatically by
+          analyzing the image files in each dataset.
+        </p>
 
-        <UButton
-          color="primary"
-          variant="soft"
-          label="Search"
-          @click="searchDatasets"
-        />
+        <!-- search bar -->
+        <div class="flex items-center gap-2">
+          <UInput
+            v-model="searchQuery"
+            type="text"
+            icon="i-lucide-search"
+            placeholder="Search titles, descriptions, and keywords"
+            @keyup.enter="searchDatasets"
+          />
+
+          <UButton
+            color="primary"
+            variant="soft"
+            label="Search"
+            @click="searchDatasets"
+          />
+        </div>
+
+        <div class="flex w-full flex-row items-center gap-20">
+          <div class="flex flex-col">
+            <span class="text-sm font-medium">Datasets</span>
+            <span class="text-xl font-semibold">{{ totalDatasets }}</span>
+          </div>
+
+          <div class="flex flex-col">
+            <span class="text-sm font-medium">Eye Images Classified</span>
+            <span class="text-xl font-semibold">{{
+              formatFileCount(totalImageFiles ?? 0)
+            }}</span>
+          </div>
+
+          <div class="flex flex-col">
+            <span class="text-sm font-medium">Imaging Modalities</span>
+            <span class="text-xl font-semibold">{{
+              Object.keys(totalModalityFiles ?? {}).length
+            }}</span>
+          </div>
+          <div class="flex flex-col">
+            <span class="text-sm font-medium">Data Repositories</span>
+            <span class="text-xl font-semibold">{{
+              Object.keys(totalrepositorySources ?? {}).length || 6
+            }}</span>
+          </div>
+        </div>
       </div>
 
-
-      <div class="flex w-full flex-row gap-20 items-center ">
-        <div class="flex flex-col">
-          <span class="text-sm font-medium">Datasets</span>
-          <span class="text-xl font-semibold">{{ totalDatasets }}</span>
-        </div>
-
-        <div class="flex flex-col">
-          <span class="text-sm font-medium">Eye Images Classified</span>
-          <span class="text-xl font-semibold">{{ formatFileCount(totalImageFiles ?? 0) }}</span>
-        </div>
-
-        <div class="flex flex-col">
-          <span class="text-sm font-medium">Imaging Modalities</span>
-          <span class="text-xl font-semibold">{{ Object.keys(totalModalityFiles ?? {}).length }}</span>
-        </div>
-        <div class="flex flex-col">
-          <span class="text-sm font-medium">Sources</span>
-          <span class="text-xl font-semibold">{{ Object.keys(totalrepositorySources ?? {}).length  || 6 }}</span>
-        </div>
-      </div>
-    </div>
-
-
-
-
-      <div class="flex flex-col gap-6 pt-2 md:flex-row mt-4">
+      <div class="mt-4 flex flex-col gap-6 pt-2 md:flex-row">
         <div class="flex flex-col">
           <h2 class="text-lg font-semibold">Filters</h2>
           <div class="w-full md:w-[22rem] md:shrink-0">
-            <UAccordion type="multiple" :items="items" :default-value="items.map((_ZodString, index) => String(index))">
+            <UAccordion
+              type="multiple"
+              :items="items"
+              :default-value="items.map((_ZodString, index) => String(index))"
+            >
               <template #content="{ item }">
                 <div v-if="item.label === 'Keywords'" class="p-2">
                   <UInputTags
@@ -341,7 +363,9 @@ watch([selectedKeywords, dateRange, externalFilter, appliedSearch, selectedModal
                           <span class="text-gray-400">-</span>
                           <span class="font-medium">
                             {{
-                              df.format(dateRange.end.toDate(getLocalTimeZone()))
+                              df.format(
+                                dateRange.end.toDate(getLocalTimeZone()),
+                              )
                             }}
                           </span>
                         </template>
@@ -371,80 +395,100 @@ watch([selectedKeywords, dateRange, externalFilter, appliedSearch, selectedModal
                   </UPopover>
                 </div>
 
-                <div v-else-if="item.label === 'Imaging Modality'" class="p-2">
-                  <p class="text-xs text-left mb-2">Detected automatically from the image files.</p>
-                    <div 
-                      v-for="modality in modalities"
-                      class="flex w-full items-center"
+                <div
+                  v-else-if="item.label === 'Imaging Modality'"
+                  class="space-y-3 p-2"
+                >
+                  <p class="text-left text-xs">
+                    Detected automatically from the image files.
+                  </p>
+                  <div
+                    v-for="modality in modalities"
+                    class="flex w-full items-center"
+                  >
+                    <label
+                      :key="modality.value"
+                      class="flex min-w-0 flex-1 items-center gap-2"
                     >
-                      <label 
-                        :key="modality.value"
-                        class="flex min-w-0 flex-1 items-center gap-2"
-                        >
-                          <input 
-                            v-model="selectedModalities"
-                            type="checkbox"
-                            :value="modality.value"
-                            class="shrink-0"
-                            />
-                            <span 
-                              aria-hidden="true" 
-                              :class="['size-2 shrink-0 rounded-full']"
-                              :style="{backgroundColor: `${modality.color}`}"></span>
-                            <span class="flex translate-y-1 flex-col leading-5">
-                              <span class="font-semibold text-sm">{{ modality.shortLabel }}</span>
-                              <span class="text-xs whitespace-nowrap">{{ modality.longLabel }}</span>
-                            </span>
-                      </label>
-                      <span class="w-14 shrink-0 text-left tabular-nums text-xs">{{ formatFileCount(totalModalityFiles[modality.value] ?? 0 )}}</span>
+                      <input
+                        v-model="selectedModalities"
+                        type="checkbox"
+                        :value="modality.value"
+                        class="shrink-0"
+                      />
+                      <span
+                        aria-hidden="true"
+                        :class="['size-2 shrink-0 rounded-full']"
+                        :style="{ backgroundColor: `${modality.color}` }"
+                      ></span>
+                      <span class="flex flex-col leading-5">
+                        <span class="text-sm font-semibold">{{
+                          modality.shortLabel
+                        }}</span>
+                        <span class="text-xs whitespace-nowrap">{{
+                          modality.longLabel
+                        }}</span>
+                      </span>
+                    </label>
+                    <span
+                      class="w-14 shrink-0 text-left text-xs tabular-nums"
+                      >{{
+                        formatFileCount(totalModalityFiles[modality.value] ?? 0)
+                      }}</span
+                    >
                   </div>
-
                 </div>
 
-                <div v-else-if="item.label === 'Source'" class="p-2">
+                <div
+                  v-else-if="item.label === 'Data Repository'"
+                  class="space-y-2 p-2"
+                >
                   <div
                     v-for="source in sourceItems"
                     :key="source.value"
                     class="flex w-full items-center"
                   >
-                    <label
-                      class="flex min-w-0 flex-1 items-center gap-2"
-                    >
-                      <input 
+                    <label class="flex min-w-0 flex-1 items-center gap-2">
+                      <input
                         v-model="externalFilter"
                         type="radio"
                         :value="source.value"
                         class="shrink-0"
                       />
-                      <span class="text-sm whitespace-nowrap">{{ source.label }}</span>
+                      <span class="text-sm whitespace-nowrap">{{
+                        source.label
+                      }}</span>
                     </label>
-                    <span class="w-14 shrink-0 text-left tabular-nums text-xs">
-                      {{ getSourceValue(source.label)}}
+                    <span class="w-14 shrink-0 text-left text-xs tabular-nums">
+                      {{ getSourceValue(source.label) }}
                     </span>
                   </div>
 
-                  <div class="flex flex-wrap gap-2 p-2 items-center min-w-0">
+                  <div class="flex min-w-0 flex-wrap items-center gap-2 pt-2">
                     <UBadge
-                      v-for="[rs, total] in Object.entries(totalrepositorySources ?? {}).filter(([rs]) => rs !== '')"
+                      v-for="[rs, total] in Object.entries(
+                        totalrepositorySources ?? {},
+                      ).filter(([rs]) => rs !== '')"
                       color="neutral"
                       variant="subtle"
                       :key="rs"
-                    > 
+                    >
                       <span>{{ rs }}</span>
                       <span>{{ total }}</span>
                     </UBadge>
                   </div>
-
                 </div>
 
                 <div v-else-if="item.label === 'Number of Images'" class="p-2">
-                  <URadioGroup v-model="selectedImageRange" :items="numberOfImages" />
+                  <URadioGroup
+                    v-model="selectedImageRange"
+                    :items="numberOfImages"
+                  />
                 </div>
               </template>
             </UAccordion>
           </div>
         </div>
-
 
         <div class="flex w-full flex-col gap-4 md:w-4/5">
           <!-- Dataset counts and reset button -->
@@ -466,7 +510,10 @@ watch([selectedKeywords, dateRange, externalFilter, appliedSearch, selectedModal
             <div class="flex gap-4 text-sm text-gray-600">
               <span>
                 Showing
-                <strong v-if="totalDatasets" class="text-gray-900">{{(page * ITEMS_PER_PAGE) - (ITEMS_PER_PAGE - 1)}} - {{ page * ITEMS_PER_PAGE }}</strong>
+                <strong v-if="totalDatasets" class="text-gray-900"
+                  >{{ page * ITEMS_PER_PAGE - (ITEMS_PER_PAGE - 1) }} -
+                  {{ page * ITEMS_PER_PAGE }}</strong
+                >
                 <strong v-else class="text-gray-900">0</strong>
                 of
                 <strong class="text-gray-900">{{ totalDatasets }}</strong>
@@ -479,13 +526,13 @@ watch([selectedKeywords, dateRange, externalFilter, appliedSearch, selectedModal
             </div>
 
             <div class="flex gap-4 text-sm text-gray-600">
-              <USelect 
+              <USelect
                 v-model="sortBy"
                 :items="sortOptions"
                 aria-label="Sort datasets"
                 class="w-48"
                 icon="i-lucide-arrow-down-up"
-                />
+              />
             </div>
           </div>
 
@@ -504,7 +551,7 @@ watch([selectedKeywords, dateRange, externalFilter, appliedSearch, selectedModal
                     <div class="flex items-start justify-between gap-2">
                       <div class="mb-1 flex items-start gap-2">
                         <UTooltip
-                            :text="
+                          :text="
                             dataset.registrationSource === 'Manual Registration'
                               ? 'This dataset was registered manually by our review team.'
                               : dataset.registrationSource ===
@@ -514,11 +561,19 @@ watch([selectedKeywords, dateRange, externalFilter, appliedSearch, selectedModal
                           "
                         >
                           <UBadge
-                            :icon="repositorySources.find(rs => rs.name.toLowerCase() === dataset.datasetSource.toLowerCase())?.icon ?? 'i-lucide-files'"
-                            :color="dataset.datasetSource !== '' ? 'error' : 'primary'"
+                            :icon="
+                              repositorySources.find(
+                                (rs) =>
+                                  rs.name.toLowerCase() ===
+                                  dataset.datasetSource.toLowerCase(),
+                              )?.icon ?? 'i-lucide-files'
+                            "
+                            :color="
+                              dataset.datasetSource !== '' ? 'error' : 'primary'
+                            "
                             variant="subtle"
                           >
-                            {{ dataset.datasetSource || "Envision Portal"}}
+                            {{ dataset.datasetSource || "Envision Portal" }}
                           </UBadge>
                           <UBadge
                             v-if="dataset.external"
@@ -528,12 +583,11 @@ watch([selectedKeywords, dateRange, externalFilter, appliedSearch, selectedModal
                           >
                             Auto-discovered
                           </UBadge>
-                      </UTooltip>
+                        </UTooltip>
 
                         <UBadge color="neutral" variant="outline">
                           Version {{ dataset.versionTitle }}
                         </UBadge>
-
                       </div>
                     </div>
 
@@ -558,126 +612,153 @@ watch([selectedKeywords, dateRange, externalFilter, appliedSearch, selectedModal
                   </p>
                 </template>
 
-                <div class="space-y-4 border-b border-gray-200 pb-4 mb-3">
+                <div class="mb-3 space-y-4 border-b border-gray-200 pb-4">
                   <p class="line-clamp-3 text-sm text-gray-500">
                     {{ dataset.description || "No description available." }}
                   </p>
 
-                  <div 
+                  <div
                     class="flex h-3 w-full overflow-hidden rounded-full bg-gray-100"
                     role="img"
                     aria-label="Modality breakdown"
-
                   >
-                    <div 
-                      v-for="modalityRecord in dataset.modalities.filter(m => m.fileCount !== 0)"
+                    <div
+                      v-for="modalityRecord in dataset.modalities.filter(
+                        (m) => m.fileCount !== 0,
+                      )"
                       :class="['h-full shrink-0']"
                       :style="{
-                                width: `${(modalityRecord.fileCount / dataset.modalityFileCount) * 100}%`, 
-                                backgroundColor: getModality(modalityRecord.modality.toLowerCase())?.color ?? UNKNOWN_MODALITY_COLOR
-                              }"
+                        width: `${(modalityRecord.fileCount / dataset.modalityFileCount) * 100}%`,
+                        backgroundColor:
+                          getModality(modalityRecord.modality.toLowerCase())
+                            ?.color ?? UNKNOWN_MODALITY_COLOR,
+                      }"
                     ></div>
-                
                   </div>
 
-                  <div class="flex flex-wrap gap-2 ">
-                    <div 
-                      v-for="modalityRecord in dataset.modalities.filter(m => m.fileCount !== 0)"
-                      :class="
-                      [
+                  <div class="flex flex-wrap gap-2">
+                    <div
+                      v-for="modalityRecord in dataset.modalities.filter(
+                        (m) => m.fileCount !== 0,
+                      )"
+                      :class="[
                         'inline-flex items-center gap-2 rounded-lg border px-3 py-0.5',
-                      ]",
+                      ]"
+                      ,
                       :style="{
-                                backgroundColor: getModality(modalityRecord.modality)?.badgeColor ?? UNKNOWN_MODALITY_COLOR, 
-                                borderColor: getModality(modalityRecord.modality)?.borderColor ?? UNKNOWN_MODALITY_COLOR
-                              }"
+                        backgroundColor:
+                          getModality(modalityRecord.modality)?.badgeColor ??
+                          UNKNOWN_MODALITY_COLOR,
+                        borderColor:
+                          getModality(modalityRecord.modality)?.borderColor ??
+                          UNKNOWN_MODALITY_COLOR,
+                      }"
                     >
-                      <span 
+                      <span
                         aria-hidden="true"
                         :class="['size-2 shrink-0 rounded-full']"
-                        :style="{backgroundColor: getModality(modalityRecord.modality)?.color ?? UNKNOWN_MODALITY_COLOR}"
+                        :style="{
+                          backgroundColor:
+                            getModality(modalityRecord.modality)?.color ??
+                            UNKNOWN_MODALITY_COLOR,
+                        }"
                       ></span>
                       <span class="flex items-baseline gap-1">
-                        <span class="text-sm font-medium ">{{ getModality(modalityRecord.modality)?.shortLabel ?? modalityRecord.modality.toLowerCase() }}</span>
-                        <span class="tabular-nums text-xs text-gray-500">{{ formatFileCount(modalityRecord.fileCount) }}</span>
+                        <span class="text-sm font-medium">{{
+                          getModality(modalityRecord.modality)?.shortLabel ??
+                          modalityRecord.modality.toLowerCase()
+                        }}</span>
+                        <span class="text-xs text-gray-500 tabular-nums">{{
+                          formatFileCount(modalityRecord.fileCount)
+                        }}</span>
                       </span>
                     </div>
                   </div>
                 </div>
 
-
                 <div class="flex flex-wrap gap-2">
                   <div class="flex flex-row gap-4">
-
                     <div class="flex min-w-0 items-center gap-2">
-                      <Icon 
+                      <Icon
                         name="i-lucide-image"
                         size="16"
                         class="shrink-0 text-gray-500"
                         aria-hidden="true"
                       />
-                      <span class="text-sm font-semibold">{{formatFileCount(dataset.imageFileCount ?? 0) }} images</span>
+                      <span class="text-sm font-semibold"
+                        >{{
+                          formatFileCount(dataset.imageFileCount ?? 0)
+                        }}
+                        images</span
+                      >
                     </div>
 
-                    <div class="flex min-w-0 items-center gap-2" v-if="dataset.maskFileCount !== 0">
-                      <Icon 
+                    <div
+                      class="flex min-w-0 items-center gap-2"
+                      v-if="dataset.maskFileCount !== 0"
+                    >
+                      <Icon
                         name="i-lucide-files"
                         size="16"
                         class="shrink-0 text-gray-500"
                         aria-hidden="true"
                       />
-                      <span class="text-sm font-semibold">Includes {{formatFileCount(dataset.maskFileCount ?? 0) }} masks</span>
+                      <span class="text-sm font-semibold"
+                        >Includes
+                        {{ formatFileCount(dataset.maskFileCount ?? 0) }}
+                        masks</span
+                      >
                     </div>
 
+                    <div
+                      v-if="dataset.keywords && dataset.keywords.length > 0"
+                      class="flex min-w-0 items-center gap-2"
+                    >
+                      <Icon
+                        name="i-lucide-tag"
+                        size="16"
+                        class="shrink-0 text-gray-500"
+                        aria-hidden="true"
+                      />
 
-                      <div 
-                        v-if="dataset.keywords && dataset.keywords.length > 0"
-                        class="flex min-w-0 items-center gap-2"
+                      <div class="flex min-w-0 flex-wrap items-center gap-2">
+                        <UBadge
+                          v-for="keyword in visibleKeywords(
+                            dataset.id,
+                            dataset.keywords,
+                          )"
+                          :key="keyword"
+                          variant="subtle"
+                          color="neutral"
+                          class="border-0 text-xs capitalize"
                         >
-                        <Icon 
-                          name="i-lucide-tag"
-                          size="16"
-                          class="shrink-0 text-gray-500"
-                          aria-hidden="true"
-                        />
+                          {{ keyword }}
+                        </UBadge>
 
-                        <div class="flex flex-wrap gap-2 min-w-0 items-center">
-                          <UBadge
-                            v-for="keyword in visibleKeywords(
-                              dataset.id,
-                              dataset.keywords,
-                            )"
-                            :key="keyword"
-                            variant="subtle"
-                            color="neutral"
-                            class="text-xs capitalize border-0"
-                          >
-                            {{ keyword }}
-                          </UBadge>
-
-                          <UButton
-                            v-if="dataset.keywords.length > KEYWORD_PREVIEW_LIMIT"
-                            size="xs"
-                            variant="link"
-                            class="px-1"
-                            @click.prevent.stop="toggleKeywords(dataset.id)"
-                          >
-                            {{
-                              expandedKeywords.has(dataset.id)
-                                ? "Show less"
-                                : `Show ${dataset.keywords.length - KEYWORD_PREVIEW_LIMIT} more`
-                            }}
-                          </UButton>
-                        </div>
+                        <UButton
+                          v-if="dataset.keywords.length > KEYWORD_PREVIEW_LIMIT"
+                          size="xs"
+                          variant="link"
+                          class="px-1"
+                          @click.prevent.stop="toggleKeywords(dataset.id)"
+                        >
+                          {{
+                            expandedKeywords.has(dataset.id)
+                              ? "Show less"
+                              : `Show ${dataset.keywords.length - KEYWORD_PREVIEW_LIMIT} more`
+                          }}
+                        </UButton>
                       </div>
+                    </div>
                   </div>
                 </div>
               </UCard>
             </NuxtLink>
 
             <div class="flex min-h-64 items-center justify-center">
-              <p v-if="totalDatasets < 1" class="text-gray-800 text-center">No results found</p>
-
+              <p v-if="totalDatasets < 1" class="text-center text-gray-800">
+                No results found
+              </p>
             </div>
           </OverlayLoader>
 
