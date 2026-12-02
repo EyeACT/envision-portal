@@ -102,6 +102,7 @@ export default defineEventHandler(async (event) => {
   // 1. Get latest id per canonicalId (Prisma groupBy)
   const latestPerCanonical = await prisma.publishedDataset.groupBy({
     by: ["canonicalId"],
+    where: { duplicateOfId: null },
     _max: { id: true },
   });
 
@@ -287,7 +288,7 @@ export default defineEventHandler(async (event) => {
 const [versionCounts, pageMetadata] = await Promise.all([
   prisma.publishedDataset.groupBy({
     by: ["canonicalId"],
-    where: { canonicalId: { in: canonicalIds } },
+    where: { canonicalId: { in: canonicalIds }, duplicateOfId: null },
     _count: { id: true },
   }),
   prisma.publishedDataset.findMany({

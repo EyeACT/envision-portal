@@ -76,6 +76,7 @@ const unknownOrNoLicenseTokens = [
 export const computeSnapshot = async (client: PrismaClient = prisma) : Promise<MetricsSnapshotPayload> => {
   // get amount of datasets published via EP vs Auto Indexed
   let publishedDatasets = await client.publishedDataset.findMany({
+    where: { duplicateOfId: null },
     include: {
       PublishedDatasetModality: true,
       PublishedDatasetRegistrationDetails: true,

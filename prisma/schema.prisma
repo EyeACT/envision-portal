@@ -869,6 +869,12 @@ model PublishedDataset {
     external    Boolean @default(false)
     externalUrl String?
 
+    // Set by hand when this row duplicates another published dataset (e.g. the same Figshare item registered by two DOIs).
+    // Duplicates are hidden from discovery and metrics; the row it points to is the one to keep.
+    duplicateOfId Int?
+    duplicateOf   PublishedDataset?  @relation("PublishedDatasetDuplicates", fields: [duplicateOfId], references: [id], onDelete: SetNull)
+    duplicates    PublishedDataset[] @relation("PublishedDatasetDuplicates")
+
     updated DateTime @updatedAt
     created DateTime @default(now())
 
