@@ -216,6 +216,15 @@ export default defineEventHandler(async (event) => {
     filtered = filtered.filter((row) => row.created <= to);
   }
 
+  // Source counts use the same `external` flag as the source filter, and are taken
+  // before that filter so every option keeps its count whichever one is selected
+  const externalCount = filtered.filter((row) => row.external).length;
+  const sourceToTotalMap: Record<string, number> = {
+    all: filtered.length,
+    external: externalCount,
+    "non-external": filtered.length - externalCount,
+  };
+
   if (hasExternalFilter) {
     filtered = filtered.filter((row) => row.external === externalOnly);
   }
@@ -223,7 +232,7 @@ export default defineEventHandler(async (event) => {
   const total = filtered.length;
 
   if (total === 0) {
-    return { data: [], total: 0 };
+    return { data: [], total: 0, sourceToTotalMap };
   }
 
   // Rows arrive newest first, so "newest" (and any unknown value) keeps that order
@@ -258,7 +267,6 @@ export default defineEventHandler(async (event) => {
 
   // 3.5 Precompute filtered totals
   const modalityToTotalMap: Record<string, number> = {}
-  const sourceToTotalMap: Record<string, number> = {}
   const repositoryToTotalMap: Record<string, number> = {}
   let totalImageFiles = 0
   filtered.forEach(d => {
@@ -272,8 +280,6 @@ export default defineEventHandler(async (event) => {
       totalImageFiles += m.fileCount ?? 0
     })
 
-    const extractionMethod = d.PublishedDatasetRegistrationDetails?.extractionMethod ?? ""
-    sourceToTotalMap[extractionMethod] = (sourceToTotalMap[extractionMethod] ?? 0) + 1
     const datasetSource = d.PublishedDatasetRegistrationDetails?.datasetSource ?? ""
     repositoryToTotalMap[datasetSource] = (repositoryToTotalMap[datasetSource] ?? 0) + 1;
   })

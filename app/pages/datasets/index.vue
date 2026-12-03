@@ -219,9 +219,9 @@ const hasActiveFilters = computed(() => {
 });
 
 const sourceItems = [
-  { label: "All sources", value: "all", count: 8267 },
-  { label: "Deposited on Envision Portal", value: "non-external", count: 8265 },
-  { label: "Registered from external repository", value: "external", count: 2 },
+  { label: "All sources", value: "all" },
+  { label: "Deposited on Envision Portal", value: "non-external" },
+  { label: "Registered from external repository", value: "external" },
 ];
 
 const numberOfImages = [
@@ -247,15 +247,8 @@ const sortOptions = [
   { label: "Title (A–Z)", value: "title" },
 ];
 
-const getSourceValue = (label: string) => {
-  if (label === "Deposited on Envision Portal") {
-    return totalSources.value[""];
-  } else if (label === "Registered from external repository") {
-    return totalSources.value["Automatic Registration"];
-  } else {
-    return totalDatasets;
-  }
-};
+const getSourceValue = (value: string) =>
+  (totalSources.value[value] ?? 0).toLocaleString();
 
 // When filters change, go back to page 1
 watch(
@@ -480,7 +473,7 @@ watch(
                       }}</span>
                     </label>
                     <span class="w-14 shrink-0 text-left text-xs tabular-nums">
-                      {{ getSourceValue(source.label) }}
+                      {{ getSourceValue(source.value) }}
                     </span>
                   </div>
 
