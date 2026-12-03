@@ -839,7 +839,7 @@ onMounted(() => {
                         :arc-width="20"
                         hide-legend="true"
                       >
-                      <p class="text-sm">{{ totalModalityFileCount }} Files</p>
+                      <p class="text-sm">{{ totalModalityFileCount.toLocaleString() }} Files</p>
                       </DonutChart>
                     </div>
 
@@ -853,7 +853,7 @@ onMounted(() => {
                                 class="rounded-full size-2 shrink-0"/>
                           <span>{{  modalityCategories[modality].name ?? modality }}</span>
                         </span>
-                        <span class="text-right tabular-nums">{{ fileCount }}</span>
+                        <span class="text-right tabular-nums">{{ fileCount.toLocaleString() }}</span>
                         <span class="text-right tabular-nums">{{ Math.floor((fileCount / totalModalityFileCount) * 100)}}%</span>
                       </template>
                     </div>
