@@ -825,10 +825,10 @@ onMounted(() => {
                 <UCard class="min-w-0 md:col-span-2 ">
                   <h2 class="mb-2 text-sm font-semibold text-gray-900 uppercase dark:text-white">Files Per Modality</h2>
                   <div 
-                    class="flex flex-col gap-4 lg:flex-row lg:items-center h-full justify-center min-h-[280px]" 
+                    class="flex flex-col gap-4 items-start justify-start lg:flex-row lg:items-center" 
                     v-if="modalityData.length">
                     
-                    <div class="min-w-0 lg:w-1/2">
+                    <div class="min-w-0 lg:w-[250px] lg:shrink-0 mr-8">
                       <DonutChart
                         :data="modalityData"
                         :tooltip-title-formatter="formatModalityTooltip"
@@ -836,8 +836,6 @@ onMounted(() => {
                         variant="gradient"
                         glow
                         :height="200"
-                        :radius="80"
-                        :pad-angle="0.1"
                         :arc-width="20"
                         hide-legend="true"
                       >
