@@ -99,16 +99,16 @@ export default defineEventHandler(async (event) => {
   const searchLower = hasSearch ? search.toLowerCase() : "";
   const hasImageCountFilter = imageCountMin !== null || imageCountMax !== null
 
-  // 1. Get latest id per canonicalId (Prisma groupBy)
-  const latestPerCanonical = await prisma.publishedDataset.groupBy({
-    by: ["canonicalId"],
-    where: { duplicateOfId: null },
-    _max: { id: true },
-  });
+  // 1. Get the latest version per canonicalId: newest created, then highest id.
+  // Not just the highest id, since external versions (e.g. Figshare v1, v2, v3) aren't registered in order
+  const latestPerCanonical = await prisma.$queryRaw<{ id: number }[]>`
+    SELECT DISTINCT ON ("canonicalId") id
+    FROM "PublishedDataset"
+    WHERE "duplicateOfId" IS NULL
+    ORDER BY "canonicalId", created DESC, id DESC
+  `;
 
-  const latestIds = latestPerCanonical
-    .map((r) => r._max.id)
-    .filter((id): id is number => id != null);
+  const latestIds = latestPerCanonical.map((r) => r.id);
 
   if (latestIds.length === 0) {
     return { data: [], total: 0 };
@@ -234,10 +234,13 @@ export default defineEventHandler(async (event) => {
       0,
     );
   const imageCount = (d: Row) =>  d.PublishedDatasetFileSummary?.imageFileCount ?? 0;
+  const isAutomatic = (d: Row) =>
+    d.PublishedDatasetRegistrationDetails?.extractionMethod === "Automatic Registration";
 
   const comparators: Record<string, (a: Row, b: Row) => number> = {
-     // Most distinct modalities first, then most classified images 
+     // Automatically registered first, then most distinct modalities, then most classified images
      relevance: (a, b) =>
+     Number(isAutomatic(b)) - Number(isAutomatic(a)) ||
      modalityCount(b) - modalityCount(a) ||
      modalityFiles(b) - modalityFiles(a),
      oldest: (a, b) => a.created.getTime() - b.created.getTime(),

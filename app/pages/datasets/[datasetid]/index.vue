@@ -285,7 +285,19 @@ onMounted(() => {
                 </UBadge>
 
                 <UBadge
-                  v-if="dataset?.access"
+                  v-if="
+                    dataset?.access?.extractionMethod === 'Manual Registration'
+                  "
+                  color="info"
+                  variant="subtle"
+                  icon="i-lucide-user-check"
+                  class="mt-2 w-max"
+                >
+                  Manually registered
+                </UBadge>
+
+                <UBadge
+                  v-else-if="dataset?.access"
                   color="warning"
                   variant="subtle"
                   icon="i-lucide-orbit"

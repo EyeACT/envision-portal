@@ -27,6 +27,8 @@ export default defineNuxtConfig({
   },
   colorMode: {
     preference: "light",
+    fallback: "light",
+    storageKey: "envision-portal-color-mode",
   },
   compatibilityDate: "2025-01-16",
   css: ["~/assets/css/main.css"],
@@ -42,7 +44,7 @@ export default defineNuxtConfig({
     "dayjs-nuxt",
     "@nuxt/eslint",
     "@nuxt/content",
-    "nuxt-charts"
+    "nuxt-charts",
     // "@scalar/nuxt",
   ],
   nitro: {

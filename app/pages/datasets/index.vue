@@ -225,7 +225,7 @@ const imageRangeBounds = {
 } as const;
 
 const sortOptions = [
-  { label: "Most relevant", value: "relevance" }, // most distinct modalities first, then most images
+  { label: "Most relevant", value: "relevance" },
   { label: "Newest", value: "newest" },
   { label: "Oldest", value: "oldest" },
   { label: "Most images", value: "images" },
@@ -574,7 +574,18 @@ watch(
                             {{ dataset.datasetSource || "Envision Portal" }}
                           </UBadge>
                           <UBadge
-                            v-if="dataset.external"
+                            v-if="
+                              dataset.registrationSource ===
+                              'Manual Registration'
+                            "
+                            color="info"
+                            variant="subtle"
+                            icon="i-lucide-user-check"
+                          >
+                            Manually registered
+                          </UBadge>
+                          <UBadge
+                            v-else-if="dataset.external"
                             color="warning"
                             variant="subtle"
                             icon="i-lucide-orbit"

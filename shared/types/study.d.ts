@@ -503,6 +503,7 @@ interface ExternalDatasetAccess {
   accessConditions: string | null;
   embargoUntil: Date | null;
   datasetSource: string | null;
+  extractionMethod: string | null; // "Manual Registration" | "Automatic Registration"
 }
 
 interface ModalityRecord {
