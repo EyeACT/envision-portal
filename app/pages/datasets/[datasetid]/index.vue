@@ -874,7 +874,7 @@ onMounted(() => {
                     <div
                       v-for="row in fileTypeChartData"
                       :key="row.extension"
-                      class="grid grid-cols-[5rem_minmax(0,1fr)_9rem] items-center gap-2 text-sm"
+                      class="grid grid-cols-[5rem_minmax(0,1fr)_5rem_5rem] items-center gap-2 text-sm"
                     >
                       <span>.{{ row.extension }}</span>
 
@@ -885,8 +885,12 @@ onMounted(() => {
                         />
                       </div>
 
-                      <span class="text-left tabular-nums">  
-                        {{ row.files.toLocaleString() }} files {{ row.percent.toFixed(1) }} %
+                      <span class="tabular-nums text-right">  
+                        {{ row.files.toLocaleString() }}  
+                      </span>
+
+                      <span class="tabular-nums text-right">
+                        {{ row.percent.toFixed(1) }} %
                       </span>
                     </div>
                   </div>
