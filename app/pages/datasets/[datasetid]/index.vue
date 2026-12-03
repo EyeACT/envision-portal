@@ -839,7 +839,14 @@ onMounted(() => {
                         :arc-width="20"
                         hide-legend="true"
                       >
-                      <p class="text-sm">{{ totalModalityFileCount.toLocaleString() }} Files</p>
+                      <div class="flex flex-col justify-center text-center"> 
+                        <span 
+                          class="tabular-nums" 
+                          :style="{color: 'var(--ui-text)', fontSize: '1rem'}">
+                          {{ totalModalityFileCount.toLocaleString() }} 
+                        </span>
+                        <span :style="{color: 'var(--ui-text)', fontSize: '1rem'}"> Files</span>
+                        </div>
                       </DonutChart>
                     </div>
 
