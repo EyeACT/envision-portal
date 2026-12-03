@@ -874,9 +874,9 @@ onMounted(() => {
                     <div
                       v-for="row in fileTypeChartData"
                       :key="row.extension"
-                      class="grid grid-cols-[5rem_minmax(0,1fr)_5rem_5rem] items-center gap-2 text-sm"
+                      class="grid grid-cols-[2rem_minmax(0,1fr)_5rem_5rem] items-center gap-2 text-sm py-1.5"
                     >
-                      <span>.{{ row.extension }}</span>
+                      <span class="text-left break-words min-w-0 text-sm">.{{ row.extension }}</span>
 
                       <div class="h-3 overflow-hidden rounded bg-gray-100 dark:bg-gray-800">
                         <div 
