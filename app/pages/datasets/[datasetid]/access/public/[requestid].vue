@@ -80,7 +80,12 @@ const copyToClipboard = (text: string) => {
       <div class="flex min-h-full flex-1 flex-col gap-6 pt-4">
         <div class="flex flex-col gap-4">
           <div class="flex flex-col gap-1">
-            <UBadge class="w-max" color="primary" variant="outline">
+            <UBadge
+              v-if="dataset?.versionTitle"
+              class="w-max"
+              color="primary"
+              variant="outline"
+            >
               Version {{ dataset?.versionTitle }}
             </UBadge>
 

@@ -49,6 +49,10 @@ const datasetSchema = z.object({
   modalities: z.array(modalitySchema).optional(),
 });
 
+// Registration of the datasets added by scripts/add-missing-datasets.ts
+const MANUAL_EXTRACTION_METHOD = "Manual Registration";
+const MANUAL_EXTRACTION_VERSION = "envision-survey-951";
+
 const parseDate = (value?: string | null): Date | null => {
   if (!value) return null;
   const date = new Date(value);
@@ -107,15 +111,31 @@ export default defineEventHandler(async (event) => {
       }))
     : null;
 
+  // A dataset added by scripts/add-missing-datasets.ts with the same DOI is replaced with the discovered data
+  const manualDataset = body.data.doi
+    ? await prisma.publishedDataset.findFirst({
+        where: {
+          external: true,
+          doi: { equals: body.data.doi.trim(), mode: "insensitive" },
+          PublishedDatasetRegistrationDetails: {
+            extractionMethod: MANUAL_EXTRACTION_METHOD,
+            extractionVersion: MANUAL_EXTRACTION_VERSION,
+          },
+        },
+      })
+    : null;
+
   // check if the dataset with the same externalUrl or DOI already exists in the database
-  const existingDataset = await prisma.publishedDataset.findFirst({
-    where: {
-      OR: [
-        { externalUrl },
-        ...(body.data.doi ? [{ doi: body.data.doi, external: true }] : []),
-      ],
-    },
-  });
+  const existingDataset =
+    manualDataset ??
+    (await prisma.publishedDataset.findFirst({
+      where: {
+        OR: [
+          { externalUrl },
+          ...(body.data.doi ? [{ doi: body.data.doi, external: true }] : []),
+        ],
+      },
+    }));
 
   if (existingDataset) {
     // Update the existing dataset in place

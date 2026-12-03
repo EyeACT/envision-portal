@@ -34,7 +34,6 @@ const getModality = (value: string) =>
   modalities.find((m) => m.value === value.toLowerCase());
 const dateRange = shallowRef();
 
-const KEYWORD_PREVIEW_LIMIT = 10;
 const expandedKeywords = ref(new Set<number>());
 
 const toggleKeywords = (datasetId: number) => {
@@ -49,10 +48,26 @@ const toggleKeywords = (datasetId: number) => {
   expandedKeywords.value = next;
 };
 
-const visibleKeywords = (datasetId: number, keywords: string[]) =>
-  expandedKeywords.value.has(datasetId)
-    ? keywords
-    : keywords.slice(0, KEYWORD_PREVIEW_LIMIT);
+const overflowingKeywords = ref(new Set<number>());
+
+const keywordRowObserver = import.meta.client
+  ? new ResizeObserver((entries) => {
+      const next = new Set(overflowingKeywords.value);
+      for (const { target } of entries) {
+        const el = target as HTMLElement;
+        const id = Number(el.dataset.datasetId);
+        if (el.scrollWidth > el.clientWidth) next.add(id);
+        else next.delete(id);
+      }
+      overflowingKeywords.value = next;
+    })
+  : null;
+
+const observeKeywordRow = (el: unknown) => {
+  if (el instanceof HTMLElement) keywordRowObserver?.observe(el);
+};
+
+onBeforeUnmount(() => keywordRowObserver?.disconnect());
 
 // Applied search term (sent to API when user submits search)
 const appliedSearch = ref<string>("");
@@ -204,9 +219,9 @@ const hasActiveFilters = computed(() => {
 });
 
 const sourceItems = [
-  { label: "All sources", value: "all", count: 8267 },
-  { label: "Deposited on Envision Portal", value: "non-external", count: 8265 },
-  { label: "Registered from external repository", value: "external", count: 2 },
+  { label: "All sources", value: "all" },
+  { label: "Deposited on Envision Portal", value: "non-external" },
+  { label: "Registered from external repository", value: "external" },
 ];
 
 const numberOfImages = [
@@ -225,22 +240,15 @@ const imageRangeBounds = {
 } as const;
 
 const sortOptions = [
-  { label: "Most relevant", value: "relevance" }, // most distinct modalities first, then most images
+  { label: "Most relevant", value: "relevance" },
   { label: "Newest", value: "newest" },
   { label: "Oldest", value: "oldest" },
   { label: "Most images", value: "images" },
   { label: "Title (A–Z)", value: "title" },
 ];
 
-const getSourceValue = (label: string) => {
-  if (label === "Deposited on Envision Portal") {
-    return totalSources.value[""];
-  } else if (label === "Registered from external repository") {
-    return totalSources.value["Automatic Registration"];
-  } else {
-    return totalDatasets;
-  }
-};
+const getSourceValue = (value: string) =>
+  (totalSources.value[value] ?? 0).toLocaleString();
 
 // When filters change, go back to page 1
 watch(
@@ -262,65 +270,72 @@ watch(
 <template>
   <div>
     <UContainer>
-      <div class="space-y-4 border-b border-gray-200 pb-4">
-        <h1 class="text-xl font-semibold">
+      <div class="border-b border-gray-200 pt-10 pb-8">
+        <h1 class="text-3xl font-bold tracking-tight text-gray-900 sm:text-4xl">
           Discover ophthalmic imaging datasets
         </h1>
-        <p>
+        <p class="mt-3 max-w-3xl text-base leading-relaxed text-gray-600">
           Search datasets deposited on the Envision Portal and registered from
           Zenodo and Figshare. Imaging modalities are detected automatically by
           analyzing the image files in each dataset.
         </p>
 
         <!-- search bar -->
-        <div class="flex items-center gap-2">
+        <div class="mt-6 flex max-w-3xl items-center gap-3">
           <UInput
             v-model="searchQuery"
             type="text"
+            size="xl"
             icon="i-lucide-search"
             placeholder="Search titles, descriptions, and keywords"
+            class="flex-1"
             @keyup.enter="searchDatasets"
           />
 
           <UButton
             color="primary"
-            variant="soft"
+            variant="solid"
+            size="xl"
             label="Search"
+            class="px-6"
             @click="searchDatasets"
           />
         </div>
 
-        <div class="flex w-full flex-row items-center gap-20">
-          <div class="flex flex-col">
-            <span class="text-sm font-medium">Datasets</span>
-            <span class="text-xl font-semibold">{{ totalDatasets }}</span>
+        <dl class="mt-8 flex flex-wrap gap-x-14 gap-y-4">
+          <div class="flex flex-col gap-1">
+            <dt class="text-sm text-gray-600">Datasets</dt>
+            <dd class="text-2xl font-bold text-gray-900 tabular-nums">
+              {{ totalDatasets.toLocaleString() }}
+            </dd>
           </div>
 
-          <div class="flex flex-col">
-            <span class="text-sm font-medium">Eye Images Classified</span>
-            <span class="text-xl font-semibold">{{
-              formatFileCount(totalImageFiles ?? 0)
-            }}</span>
+          <div class="flex flex-col gap-1">
+            <dt class="text-sm text-gray-600">Eye images classified</dt>
+            <dd class="text-2xl font-bold text-gray-900 tabular-nums">
+              {{ formatFileCount(totalImageFiles ?? 0) }}
+            </dd>
           </div>
 
-          <div class="flex flex-col">
-            <span class="text-sm font-medium">Imaging Modalities</span>
-            <span class="text-xl font-semibold">{{
-              Object.keys(totalModalityFiles ?? {}).length
-            }}</span>
+          <div class="flex flex-col gap-1">
+            <dt class="text-sm text-gray-600">Imaging modalities</dt>
+            <dd class="text-2xl font-bold text-gray-900 tabular-nums">
+              {{ Object.keys(totalModalityFiles ?? {}).length }}
+            </dd>
           </div>
-          <div class="flex flex-col">
-            <span class="text-sm font-medium">Data Repositories</span>
-            <span class="text-xl font-semibold">{{
-              Object.keys(totalrepositorySources ?? {}).length || 6
-            }}</span>
+
+          <div class="flex flex-col gap-1">
+            <dt class="text-sm text-gray-600">Sources</dt>
+            <dd class="text-2xl font-bold text-gray-900 tabular-nums">
+              {{ Object.keys(totalrepositorySources ?? {}).length || 6 }}
+            </dd>
           </div>
-        </div>
+        </dl>
       </div>
 
-      <div class="mt-4 flex flex-col gap-6 pt-2 md:flex-row">
+      <div class="mt-8 flex flex-col gap-8 md:flex-row">
         <div class="flex flex-col">
-          <h2 class="text-lg font-semibold">Filters</h2>
+          <h2 class="mb-2 text-sm font-semibold text-gray-900">Filters</h2>
           <div class="w-full md:w-[22rem] md:shrink-0">
             <UAccordion
               type="multiple"
@@ -458,7 +473,7 @@ watch(
                       }}</span>
                     </label>
                     <span class="w-14 shrink-0 text-left text-xs tabular-nums">
-                      {{ getSourceValue(source.label) }}
+                      {{ getSourceValue(source.value) }}
                     </span>
                   </div>
 
@@ -514,7 +529,9 @@ watch(
                 >
                 <strong v-else class="text-gray-900">0</strong>
                 of
-                <strong class="text-gray-900">{{ totalDatasets }}</strong>
+                <strong class="text-gray-900">{{
+                  totalDatasets.toLocaleString()
+                }}</strong>
                 {{ totalDatasets === 1 ? "dataset" : "datasets" }}
               </span>
 
@@ -574,7 +591,18 @@ watch(
                             {{ dataset.datasetSource || "Envision Portal" }}
                           </UBadge>
                           <UBadge
-                            v-if="dataset.external"
+                            v-if="
+                              dataset.registrationSource ===
+                              'Manual Registration'
+                            "
+                            color="info"
+                            variant="subtle"
+                            icon="i-lucide-user-check"
+                          >
+                            Manually registered
+                          </UBadge>
+                          <UBadge
+                            v-else-if="dataset.external"
                             color="warning"
                             variant="subtle"
                             icon="i-lucide-orbit"
@@ -583,8 +611,33 @@ watch(
                           </UBadge>
                         </UTooltip>
 
-                        <UBadge color="neutral" variant="outline">
+                        <UBadge
+                          v-if="dataset.versionTitle"
+                          color="neutral"
+                          variant="outline"
+                        >
                           Version {{ dataset.versionTitle }}
+                        </UBadge>
+                      </div>
+
+                      <div class="flex shrink-0 items-center gap-2">
+                        <UBadge
+                          v-if="dataset.maskFileCount"
+                          color="neutral"
+                          variant="subtle"
+                          icon="i-lucide-files"
+                          class="tabular-nums"
+                        >
+                          {{ formatFileCount(dataset.maskFileCount) }} masks
+                        </UBadge>
+                        <UBadge
+                          color="neutral"
+                          variant="subtle"
+                          icon="i-lucide-image"
+                          class="tabular-nums"
+                        >
+                          {{ formatFileCount(dataset.imageFileCount ?? 0) }}
+                          images
                         </UBadge>
                       </div>
                     </div>
@@ -610,7 +663,14 @@ watch(
                   </p>
                 </template>
 
-                <div class="mb-3 space-y-4 border-b border-gray-200 pb-4">
+                <div
+                  :class="[
+                    'space-y-4',
+                    dataset.keywords?.length
+                      ? 'mb-3 border-b border-gray-200 pb-4'
+                      : '',
+                  ]"
+                >
                   <p class="line-clamp-3 text-sm text-gray-500">
                     {{ dataset.description || "No description available." }}
                   </p>
@@ -674,87 +734,64 @@ watch(
                   </div>
                 </div>
 
-                <div class="flex flex-col gap-3">
-                  <div class="flex flex-wrap items-center gap-x-4 gap-y-1">
-                    <div class="flex items-center gap-2 whitespace-nowrap">
-                      <Icon
-                        name="i-lucide-image"
-                        size="16"
-                        class="shrink-0 text-gray-500"
-                        aria-hidden="true"
-                      />
-                      <span class="text-sm font-semibold">
-                        {{ formatFileCount(dataset.imageFileCount ?? 0) }}
-                        images
-                      </span>
-                    </div>
-
-                    <div
-                      v-if="dataset.maskFileCount !== 0"
-                      class="flex items-center gap-2 whitespace-nowrap"
-                    >
-                      <Icon
-                        name="i-lucide-files"
-                        size="16"
-                        class="shrink-0 text-gray-500"
-                        aria-hidden="true"
-                      />
-                      <span class="text-sm font-semibold">
-                        Includes
-                        {{ formatFileCount(dataset.maskFileCount ?? 0) }}
-                        masks
-                      </span>
-                    </div>
-                  </div>
+                <div
+                  v-if="dataset.keywords && dataset.keywords.length > 0"
+                  class="flex min-w-0 items-start gap-2"
+                >
+                  <Icon
+                    name="i-lucide-tag"
+                    size="16"
+                    class="mt-0.5 shrink-0 text-gray-500"
+                    aria-hidden="true"
+                  />
 
                   <div
-                    v-if="dataset.keywords && dataset.keywords.length > 0"
-                    class="flex min-w-0 items-start gap-2"
+                    :ref="observeKeywordRow"
+                    :data-dataset-id="dataset.id"
+                    :class="[
+                      'flex min-w-0 flex-1 items-center gap-1.5',
+                      expandedKeywords.has(dataset.id)
+                        ? 'flex-wrap'
+                        : 'overflow-hidden mask-r-from-85%',
+                    ]"
                   >
-                    <Icon
-                      name="i-lucide-tag"
-                      size="16"
-                      class="mt-0.5 shrink-0 text-gray-500"
-                      aria-hidden="true"
-                    />
-
-                    <div class="flex min-w-0 flex-wrap items-center gap-1.5">
-                      <UBadge
-                        v-for="keyword in visibleKeywords(
-                          dataset.id,
-                          dataset.keywords,
-                        )"
-                        :key="keyword"
-                        variant="subtle"
-                        color="neutral"
-                        class="border-0 text-xs capitalize"
-                      >
-                        {{ keyword }}
-                      </UBadge>
-
-                      <UButton
-                        v-if="dataset.keywords.length > KEYWORD_PREVIEW_LIMIT"
-                        size="xs"
-                        variant="link"
-                        class="px-1"
-                        @click.prevent.stop="toggleKeywords(dataset.id)"
-                      >
-                        {{
-                          expandedKeywords.has(dataset.id)
-                            ? "Show less"
-                            : `Show ${dataset.keywords.length - KEYWORD_PREVIEW_LIMIT} more`
-                        }}
-                      </UButton>
-                    </div>
+                    <UBadge
+                      v-for="keyword in dataset.keywords"
+                      :key="keyword"
+                      variant="subtle"
+                      color="neutral"
+                      class="max-w-60 shrink-0 border-0 text-xs capitalize"
+                      :title="keyword"
+                    >
+                      <span class="truncate">{{ keyword }}</span>
+                    </UBadge>
                   </div>
+
+                  <UButton
+                    v-if="
+                      expandedKeywords.has(dataset.id) ||
+                      overflowingKeywords.has(dataset.id)
+                    "
+                    size="xs"
+                    variant="link"
+                    class="shrink-0 px-1 whitespace-nowrap"
+                    @click.prevent.stop="toggleKeywords(dataset.id)"
+                  >
+                    {{
+                      expandedKeywords.has(dataset.id)
+                        ? "Show less"
+                        : `Show all ${dataset.keywords.length}`
+                    }}
+                  </UButton>
                 </div>
               </UCard>
             </NuxtLink>
 
-            <div class="flex min-h-64 items-center justify-center">
-              <p v-if="totalDatasets < 1" class="text-center text-gray-800">
-                No results found
-              </p>
+            <div
+              v-if="totalDatasets < 1"
+              class="flex min-h-64 items-center justify-center"
+            >
+              <p class="text-center text-gray-800">No results found</p>
             </div>
           </OverlayLoader>
 

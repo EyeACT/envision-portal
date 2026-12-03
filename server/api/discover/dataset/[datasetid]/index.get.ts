@@ -33,6 +33,7 @@ export default defineEventHandler(async (event) => {
     },
     where: {
       canonicalId: publishedDataset.canonicalId,
+      duplicateOfId: null,
     },
   });
 
@@ -58,6 +59,7 @@ export default defineEventHandler(async (event) => {
           accessConditions: registrationDetails?.accessConditions ?? null,
           embargoUntil: registrationDetails?.embargoUntil ?? null,
           datasetSource: registrationDetails?.datasetSource ?? null,
+          extractionMethod: registrationDetails?.extractionMethod ?? null,
         }
       : null,
     title: publishedDataset.title,
