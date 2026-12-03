@@ -34,7 +34,6 @@ const getModality = (value: string) =>
   modalities.find((m) => m.value === value.toLowerCase());
 const dateRange = shallowRef();
 
-const KEYWORD_PREVIEW_LIMIT = 10;
 const expandedKeywords = ref(new Set<number>());
 
 const toggleKeywords = (datasetId: number) => {
@@ -49,10 +48,26 @@ const toggleKeywords = (datasetId: number) => {
   expandedKeywords.value = next;
 };
 
-const visibleKeywords = (datasetId: number, keywords: string[]) =>
-  expandedKeywords.value.has(datasetId)
-    ? keywords
-    : keywords.slice(0, KEYWORD_PREVIEW_LIMIT);
+const overflowingKeywords = ref(new Set<number>());
+
+const keywordRowObserver = import.meta.client
+  ? new ResizeObserver((entries) => {
+      const next = new Set(overflowingKeywords.value);
+      for (const { target } of entries) {
+        const el = target as HTMLElement;
+        const id = Number(el.dataset.datasetId);
+        if (el.scrollWidth > el.clientWidth) next.add(id);
+        else next.delete(id);
+      }
+      overflowingKeywords.value = next;
+    })
+  : null;
+
+const observeKeywordRow = (el: unknown) => {
+  if (el instanceof HTMLElement) keywordRowObserver?.observe(el);
+};
+
+onBeforeUnmount(() => keywordRowObserver?.disconnect());
 
 // Applied search term (sent to API when user submits search)
 const appliedSearch = ref<string>("");
@@ -602,6 +617,27 @@ watch(
                           Version {{ dataset.versionTitle }}
                         </UBadge>
                       </div>
+
+                      <div class="flex shrink-0 items-center gap-2">
+                        <UBadge
+                          v-if="dataset.maskFileCount"
+                          color="neutral"
+                          variant="subtle"
+                          icon="i-lucide-files"
+                          class="tabular-nums"
+                        >
+                          {{ formatFileCount(dataset.maskFileCount) }} masks
+                        </UBadge>
+                        <UBadge
+                          color="neutral"
+                          variant="subtle"
+                          icon="i-lucide-image"
+                          class="tabular-nums"
+                        >
+                          {{ formatFileCount(dataset.imageFileCount ?? 0) }}
+                          images
+                        </UBadge>
+                      </div>
                     </div>
 
                     <h2 class="text-xl font-semibold text-blue-400">
@@ -625,7 +661,14 @@ watch(
                   </p>
                 </template>
 
-                <div class="mb-3 space-y-4 border-b border-gray-200 pb-4">
+                <div
+                  :class="[
+                    'space-y-4',
+                    dataset.keywords?.length
+                      ? 'mb-3 border-b border-gray-200 pb-4'
+                      : '',
+                  ]"
+                >
                   <p class="line-clamp-3 text-sm text-gray-500">
                     {{ dataset.description || "No description available." }}
                   </p>
@@ -689,87 +732,64 @@ watch(
                   </div>
                 </div>
 
-                <div class="flex flex-col gap-3">
-                  <div class="flex flex-wrap items-center gap-x-4 gap-y-1">
-                    <div class="flex items-center gap-2 whitespace-nowrap">
-                      <Icon
-                        name="i-lucide-image"
-                        size="16"
-                        class="shrink-0 text-gray-500"
-                        aria-hidden="true"
-                      />
-                      <span class="text-sm font-semibold">
-                        {{ formatFileCount(dataset.imageFileCount ?? 0) }}
-                        images
-                      </span>
-                    </div>
-
-                    <div
-                      v-if="dataset.maskFileCount !== 0"
-                      class="flex items-center gap-2 whitespace-nowrap"
-                    >
-                      <Icon
-                        name="i-lucide-files"
-                        size="16"
-                        class="shrink-0 text-gray-500"
-                        aria-hidden="true"
-                      />
-                      <span class="text-sm font-semibold">
-                        Includes
-                        {{ formatFileCount(dataset.maskFileCount ?? 0) }}
-                        masks
-                      </span>
-                    </div>
-                  </div>
+                <div
+                  v-if="dataset.keywords && dataset.keywords.length > 0"
+                  class="flex min-w-0 items-start gap-2"
+                >
+                  <Icon
+                    name="i-lucide-tag"
+                    size="16"
+                    class="mt-0.5 shrink-0 text-gray-500"
+                    aria-hidden="true"
+                  />
 
                   <div
-                    v-if="dataset.keywords && dataset.keywords.length > 0"
-                    class="flex min-w-0 items-start gap-2"
+                    :ref="observeKeywordRow"
+                    :data-dataset-id="dataset.id"
+                    :class="[
+                      'flex min-w-0 flex-1 items-center gap-1.5',
+                      expandedKeywords.has(dataset.id)
+                        ? 'flex-wrap'
+                        : 'overflow-hidden mask-r-from-85%',
+                    ]"
                   >
-                    <Icon
-                      name="i-lucide-tag"
-                      size="16"
-                      class="mt-0.5 shrink-0 text-gray-500"
-                      aria-hidden="true"
-                    />
-
-                    <div class="flex min-w-0 flex-wrap items-center gap-1.5">
-                      <UBadge
-                        v-for="keyword in visibleKeywords(
-                          dataset.id,
-                          dataset.keywords,
-                        )"
-                        :key="keyword"
-                        variant="subtle"
-                        color="neutral"
-                        class="border-0 text-xs capitalize"
-                      >
-                        {{ keyword }}
-                      </UBadge>
-
-                      <UButton
-                        v-if="dataset.keywords.length > KEYWORD_PREVIEW_LIMIT"
-                        size="xs"
-                        variant="link"
-                        class="px-1"
-                        @click.prevent.stop="toggleKeywords(dataset.id)"
-                      >
-                        {{
-                          expandedKeywords.has(dataset.id)
-                            ? "Show less"
-                            : `Show ${dataset.keywords.length - KEYWORD_PREVIEW_LIMIT} more`
-                        }}
-                      </UButton>
-                    </div>
+                    <UBadge
+                      v-for="keyword in dataset.keywords"
+                      :key="keyword"
+                      variant="subtle"
+                      color="neutral"
+                      class="max-w-60 shrink-0 border-0 text-xs capitalize"
+                      :title="keyword"
+                    >
+                      <span class="truncate">{{ keyword }}</span>
+                    </UBadge>
                   </div>
+
+                  <UButton
+                    v-if="
+                      expandedKeywords.has(dataset.id) ||
+                      overflowingKeywords.has(dataset.id)
+                    "
+                    size="xs"
+                    variant="link"
+                    class="shrink-0 px-1 whitespace-nowrap"
+                    @click.prevent.stop="toggleKeywords(dataset.id)"
+                  >
+                    {{
+                      expandedKeywords.has(dataset.id)
+                        ? "Show less"
+                        : `Show all ${dataset.keywords.length}`
+                    }}
+                  </UButton>
                 </div>
               </UCard>
             </NuxtLink>
 
-            <div class="flex min-h-64 items-center justify-center">
-              <p v-if="totalDatasets < 1" class="text-center text-gray-800">
-                No results found
-              </p>
+            <div
+              v-if="totalDatasets < 1"
+              class="flex min-h-64 items-center justify-center"
+            >
+              <p class="text-center text-gray-800">No results found</p>
             </div>
           </OverlayLoader>
 
