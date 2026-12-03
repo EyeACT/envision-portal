@@ -497,9 +497,31 @@ interface AdditionalData {
   validationInfo: string;
 }
 
+interface ExternalDatasetAccess {
+  requiresAccessRequest: boolean | null;
+  accessRequestUrl: string | null;
+  accessConditions: string | null;
+  embargoUntil: Date | null;
+  datasetSource: string | null;
+  extractionMethod: string | null; // "Manual Registration" | "Automatic Registration"
+}
+
+interface ModalityRecord {
+  modality: string;
+  fileCount: number;
+}
+
+interface PublishedDatasetFileSummary {
+  imageFileCount: number;
+  maskFileCount: number;
+  fileTypeCounts: Record<string, number>;
+}
+
 interface Dataset {
   id: string;
-  doi: string;
+  // Only set for external datasets, from their registration details
+  access: ExternalDatasetAccess | null;
+  doi: string | null;
   title: string;
   description: string;
   versionTitle: string;
@@ -516,6 +538,8 @@ interface Dataset {
   license: string;
   publishedMetadata?: PublishedMetadata;
   versions: VersionArray;
+  modalities: ModalityRecord[];
+  fileSummary: PublishedDatasetFileSummary;
 }
 
 interface DatasetArray extends Array<Dataset> {}
@@ -534,7 +558,7 @@ interface VersionArrayItem {
   id: string;
   createdAt: number;
   title: string;
-  doi: string;
+  doi: string | null;
 }
 
 interface Keyword {

@@ -7,6 +7,11 @@ export default defineEventHandler(async (event) => {
     where: {
       id: datasetId,
     },
+    include: {
+      PublishedDatasetRegistrationDetails: true,
+      PublishedDatasetModality: true,
+      PublishedDatasetFileSummary: true,
+    },
   });
 
   if (!publishedDataset) {
@@ -28,6 +33,7 @@ export default defineEventHandler(async (event) => {
     },
     where: {
       canonicalId: publishedDataset.canonicalId,
+      duplicateOfId: null,
     },
   });
 
@@ -40,8 +46,22 @@ export default defineEventHandler(async (event) => {
     };
   });
 
+  const registrationDetails =
+    publishedDataset.PublishedDatasetRegistrationDetails;
+
   const dataset: Dataset = {
     id: datasetid,
+    access: publishedDataset.external
+      ? {
+          requiresAccessRequest:
+            registrationDetails?.requiresAccessRequest ?? null,
+          accessRequestUrl: registrationDetails?.accessRequestUrl ?? null,
+          accessConditions: registrationDetails?.accessConditions ?? null,
+          embargoUntil: registrationDetails?.embargoUntil ?? null,
+          datasetSource: registrationDetails?.datasetSource ?? null,
+          extractionMethod: registrationDetails?.extractionMethod ?? null,
+        }
+      : null,
     title: publishedDataset.title,
     created: publishedDataset.created,
     data: datasetAdditionalData,
@@ -68,7 +88,27 @@ export default defineEventHandler(async (event) => {
     validationInfo: additionalData?.validationInfo,
     versions,
     versionTitle: publishedDataset.versionTitle,
+    modalities: publishedDataset.PublishedDatasetModality.map(modalityRecord => {
+      return  {
+        modality: modalityRecord.modality,
+        fileCount: modalityRecord.fileCount ?? 0
+      }
+    }),
+    fileSummary: {
+      imageFileCount: publishedDataset?.PublishedDatasetFileSummary?.imageFileCount ?? 0,
+      maskFileCount: publishedDataset?.PublishedDatasetFileSummary?.maskFileCount ?? 0,
+      fileTypeCounts: isFileTypeCounts(publishedDataset?.PublishedDatasetFileSummary?.fileTypeCounts) ? publishedDataset?.PublishedDatasetFileSummary?.fileTypeCounts ?? {} : {}
+    }
   };
 
   return dataset;
 });
+
+function isFileTypeCounts (value: unknown) : value is Record<string, number> {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    !Array.isArray(value) &&
+    Object.values(value).every((count) => typeof count === "number")
+  )
+}

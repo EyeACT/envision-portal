@@ -2,7 +2,7 @@ import { StudyMetadataLocationsSchema } from "#shared/utils/study_schemas";
 import { z } from "zod";
 
 export default defineEventHandler(async (event) => {
-  await datasetMinEditorPermission(event)
+  await datasetMinEditorPermission(event);
 
   const { datasetId } = event.context.params as { datasetId: string };
 
@@ -23,9 +23,7 @@ export default defineEventHandler(async (event) => {
 
   const { studyLocations } = body.data;
 
-  const studyLocationsToUpdate = studyLocations.filter(
-    (location) => location.id,
-  );
+  const studyLocationsToUpdate = splitRows(studyLocations).toUpdate;
 
   for (const location of studyLocationsToUpdate) {
     await prisma.studyLocation.update({
@@ -40,13 +38,11 @@ export default defineEventHandler(async (event) => {
         status: location.status,
         zip: location.zip,
       },
-      where: { id: location.id },
+      where: { id: location.id, datasetId },
     });
   }
 
-  const studyLocationsToCreate = studyLocations.filter(
-    (location) => !location.id,
-  );
+  const studyLocationsToCreate = splitRows(studyLocations).toCreate;
 
   for (const location of studyLocationsToCreate) {
     await prisma.studyLocation.create({
@@ -58,20 +54,18 @@ export default defineEventHandler(async (event) => {
         identifier: location.identifier,
         identifierScheme: location.identifierScheme,
         identifierSchemeUri: location.identifierSchemeUri,
-        state: location.state,
+        state: location.state ?? "",
         status: location.status,
         zip: location.zip,
       },
     });
   }
 
-  const studyLocationsToDelete = studyLocations.filter(
-    (location) => location.deleted,
-  );
+  const studyLocationsToDelete = splitRows(studyLocations).toDelete;
 
   for (const location of studyLocationsToDelete) {
     await prisma.studyLocation.delete({
-      where: { id: location.id },
+      where: { id: location.id, datasetId },
     });
   }
 

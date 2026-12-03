@@ -85,6 +85,28 @@ const partyTypeOptions =
     (opt) => opt.value,
   );
 
+const removedRowSchema = z.object({
+  id: z.string(),
+  deleted: z.literal(true),
+});
+
+// A list of rows from a form save. A saved row being removed only needs its id,
+// so whatever is left in its other fields isn't validated.
+export const editableRows = <T extends z.ZodType>(
+  row: T,
+  requiredMessage?: string,
+) => {
+  const rows = z.array(z.union([removedRowSchema, row]));
+
+  return requiredMessage
+    ? rows.refine(
+      (items) =>
+        items.some((item) => !(item as { deleted?: boolean }).deleted),
+      { message: requiredMessage },
+    )
+    : rows;
+};
+
 export const conditionsRefine = (data: any, ctx: z.RefinementCtx) => {
   if (
     (data.classificationCode && !data.scheme) ||
@@ -209,11 +231,14 @@ export const secondaryIdentifierSchema = z
 export const StudyMetadataAboutSchema = z
   .object({
     briefSummary: z.string().min(1, "Brief summary is required"),
-    conditions: z
-      .array(conditionsSchema.superRefine(conditionsRefine))
-      .min(1, "At least one condition is required"),
+    conditions: editableRows(
+      conditionsSchema.superRefine(conditionsRefine),
+      "At least one condition is required",
+    ),
     detailedDescription: z.string().optional(),
-    keywords: z.array(keywordsSchema.superRefine(keywordsRefine)).optional(),
+    keywords: editableRows(
+      keywordsSchema.superRefine(keywordsRefine),
+    ).optional(),
     primaryIdentifier: z.object({
       domain: z.union([z.literal(""), z.string().trim().url()]),
       identifier: z.string(),
@@ -222,9 +247,7 @@ export const StudyMetadataAboutSchema = z
         message: `Identifier type must be one of: ${identTypeOptions.join(", ")}`,
       }),
     }),
-    secondaryIdentifiers: z
-      .array(secondaryIdentifierSchema)
-      .min(1, "At least one secondary identifier is required"),
+    secondaryIdentifiers: editableRows(secondaryIdentifierSchema),
   })
   .strict();
 
@@ -258,14 +281,6 @@ export const studyArmSchema = z
         })
         .optional(),
     ),
-  })
-  .strict();
-
-export const StudyMetadataArmsSchema = z
-  .object({
-    studyArms: z
-      .array(studyArmSchema)
-      .min(1, { message: "At least one study arm is required" }),
   })
   .strict();
 
@@ -359,14 +374,6 @@ export const contractSchema = z
     local: z.boolean().optional(),
     phone: z.string(),
     phoneExt: z.string(),
-  })
-  .strict();
-
-export const StudyMetadataContactsSchema = z
-  .object({
-    studyContacts: z
-      .array(contractSchema.superRefine(contractRefine))
-      .optional(),
   })
   .strict();
 
@@ -681,45 +688,6 @@ export const StudyMetadataEligibilitySchema = z
   })
   .strict();
 
-export const StudyMetadataInterventionsSchema = z
-  .object({
-    studyInterventions: z
-      .array(
-        z
-          .object({
-            id: z.string().optional(),
-            name: z.string().trim().min(1, { message: "Name is required" }),
-            created: z.coerce.date().optional(),
-            datasetId: z.string().cuid2().optional(),
-            deleted: z.boolean().optional(),
-            description: z
-              .string()
-              .trim()
-              .min(1, { message: "Description is required" }),
-            local: z.boolean().optional(),
-            otherNameList: z
-              .array(z.string())
-              .transform((arr) => arr.filter((s) => s.trim())),
-            type: z
-              .string({
-                invalid_type_error: "Type is required",
-                required_error: "Type is required",
-              })
-              .refine((v) => validTypes.includes(v), {
-                message: "Type must be a valid option",
-              }),
-            updated: z.coerce.date().optional(),
-          })
-          .strict(),
-        {
-          invalid_type_error: "`studyInterventions` must be an array",
-          required_error: "`studyInterventions` array is required",
-        },
-      )
-      .min(1, { message: "At least one study intervention is required" }),
-  })
-  .strict();
-
 const locationRefine = (data: any, context: z.RefinementCtx) => {
   const hasId = data.identifier !== "";
   const hasScheme = data.identifierScheme !== "";
@@ -770,8 +738,7 @@ export const LocationSchema = z
     state: z.string().trim().optional(),
     status: z
       .string({
-        invalid_type_error: "Status is required",
-        required_error: "Status is required",
+        error: "Status is required",
       })
       .trim()
       .refine((v) => validStatus.includes(v), {
@@ -793,8 +760,10 @@ export const LocationContactSchema = z
     identifierScheme: z.string().trim(),
     identifierSchemeUri: z.string().trim(),
     role: z.enum(["Principal Investigator", "Sub-Investigator"], {
-      required_error: "Role is required",
-      invalid_type_error: "Role must be a valid option",
+      error: (issue) =>
+        issue.input === undefined
+          ? "Role is required"
+          : "Role must be a valid option",
     }),
     phone: z.string().trim(),
     phoneExt: z.string().trim(),
@@ -807,12 +776,10 @@ export const LocationContactSchema = z
   .superRefine(locationRefine);
 
 export const StudyMetadataLocationsSchema = z.object({
-  studyLocations: z
-    .array(LocationSchema.superRefine(locationRefine), {
-      invalid_type_error: "`studyLocations` must be an array",
-      required_error: "`studyLocations` array is required",
-    })
-    .min(1, { message: "At least one study location is required" }),
+  studyLocations: editableRows(
+    LocationSchema.superRefine(locationRefine),
+    "At least one study location is required",
+  ),
 });
 
 const officialSchemaRefine = (data: any, context: z.RefinementCtx) => {
@@ -917,8 +884,7 @@ export const officialSchema = z
     local: z.boolean().optional(),
     role: z
       .string({
-        invalid_type_error: "Role is required",
-        required_error: "Role is required",
+        error: "Role is required",
       })
       .trim()
       .refine((v) => validRoles.includes(v), {
@@ -928,18 +894,11 @@ export const officialSchema = z
   })
   .strict();
 
-export const StudyMetadataOverallOfficialsSchema = z.object({
-  studyOverallOfficials: z
-    .array(officialSchema.superRefine(officialSchemaRefine))
-    .optional(),
-});
-
 export const StudyMetadataOversightSchema = z
   .object({
     humanSubjectReviewStatus: z
       .string({
-        invalid_type_error: "Human Subject Review Status is required.",
-        required_error: "Human Subject Review Status is required.",
+        error: "Human Subject Review Status is required.",
       })
       .trim()
       .refine((v) => validHumanStatuses.includes(v), {
@@ -957,8 +916,7 @@ export const StudyMetadataOversightSchema = z
       },
       z
         .string({
-          invalid_type_error: "FDA Regulated Device selection is required.",
-          required_error: "FDA Regulated Device selection is required.",
+          error: "FDA Regulated Device selection is required.",
         })
         .trim()
         .refine((v) => validYesNo.includes(v as (typeof validYesNo)[number]), {
@@ -978,8 +936,7 @@ export const StudyMetadataOversightSchema = z
       },
       z
         .string({
-          invalid_type_error: "FDA Regulated Drug selection is required.",
-          required_error: "FDA Regulated Drug selection is required.",
+          error: "FDA Regulated Drug selection is required.",
         })
         .trim()
         .refine((v) => validYesNo.includes(v), {
@@ -999,8 +956,10 @@ export const StudyMetadataOversightSchema = z
       },
       z
         .string({
-          invalid_type_error: "Has DMC selection is required.",
-          required_error: `Has DMC selection is required. Must be one of: ${validYesNo.join(", ")}`,
+          error: (issue) =>
+            issue.input === undefined
+              ? `Has DMC selection is required. Must be one of: ${validYesNo.join(", ")}`
+              : "Has DMC selection is required.",
         })
         .trim()
         .refine((v) => validYesNo.includes(v), {
@@ -1048,6 +1007,13 @@ export const StatusBase = z.object({
 
 export const StudyMetadataStatusSchema =
   StatusBase.strict().superRefine(StatusSchemaRefine);
+
+export const StudyMetadataStatusOversightSchema = z
+  .object({
+    oversight: StudyMetadataOversightSchema,
+    status: StudyMetadataStatusSchema,
+  })
+  .strict();
 
 const collaboratorSchemaRefine = (data: any, ctx: z.RefinementCtx) => {
   if (!data.deleted) {
@@ -1322,8 +1288,14 @@ export const SponsorsBase = z.object({
     ),
 });
 
-export const StudyMetadataSponsorsSchema =
-  SponsorsBase.strict().superRefine(SponsorRefine);
+export const StudyMetadataTeamContactsSchema = SponsorsBase.extend({
+  studyContacts: editableRows(contractSchema.superRefine(contractRefine)),
+  studyOverallOfficials: editableRows(
+    officialSchema.superRefine(officialSchemaRefine),
+  ),
+})
+  .strict()
+  .superRefine(SponsorRefine);
 
 export const StudyDescriptionOnlySchema = z
   .object({
@@ -1370,6 +1342,26 @@ export const InterventionRowSchema = z
   })
   .strict();
 
+export const StudyMetadataArmsInterventionsSchema = z
+  .object({
+    studyArms: editableRows(
+      studyArmSchema,
+      "At least one study arm is required",
+    ),
+    studyInterventions: editableRows(
+      InterventionRowSchema,
+      "At least one study intervention is required",
+    ),
+  })
+  .strict();
+
+export const typeNeedsDomain =
+  [
+    "Other Grant/Funding Number",
+    "Registry Identifier",
+    "Other Identifier"
+  ]
+
 export const PrimaryIdentifierSchema = z.object({
   domain: z.union([z.literal(""), z.string().trim().url()]),
   identifier: z.string(),
@@ -1377,24 +1369,32 @@ export const PrimaryIdentifierSchema = z.object({
   type: z.string().refine((v) => identTypeOptions.includes(v), {
     message: `Identifier type must be one of: ${identTypeOptions.join(", ")}`,
   }),
-});
+}).superRefine(({ type, domain }, ctx) => {
+  if (typeNeedsDomain.includes(type) && !domain.trim()) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: "Domain is required for this identifier type",
+      path: ["domain"]
+    })
+  }
+})
 
 export const uniqueItemsRefine =
   (keyFn: (item: any) => string, message: string, errorPath: string) =>
-  (data: any[], ctx: z.RefinementCtx) => {
-    const seen = new Set<string>();
-    data.forEach((item, index) => {
-      const key = keyFn(item);
-      if (seen.has(key)) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          message,
-          path: [index, errorPath],
-        });
-      }
-      seen.add(key);
-    });
-  };
+    (data: any[], ctx: z.RefinementCtx) => {
+      const seen = new Set<string>();
+      data.forEach((item, index) => {
+        const key = keyFn(item);
+        if (seen.has(key)) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            message,
+            path: [index, errorPath],
+          });
+        }
+        seen.add(key);
+      });
+    };
 
 export const StudyMetadataPublishValidation = z.object({
   id: z.string().cuid2("Invalid dataset ID"),
@@ -1518,7 +1518,7 @@ export const StudyMetadataPublishValidation = z.object({
   StudyOversight: z
     .object({})
     .passthrough()
-    .transform((o: any) => ({
+    .transform((o: any): z.input<typeof StudyMetadataOversightSchema> => ({
       humanSubjectReviewStatus: o.humanSubjectReviewStatus,
       isFDARegulatedDevice: o.isFDARegulatedDevice ?? o.fdaRegulatedDevice,
       isFDARegulatedDrug: o.isFDARegulatedDrug ?? o.fdaRegulatedDrug,

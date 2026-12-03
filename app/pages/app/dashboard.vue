@@ -33,20 +33,44 @@ const filteredDatasets = computed(() => {
   const query = searchQuery.value.trim().toLowerCase();
   if (!query) return datasets.value ?? [];
 
-  return (datasets.value ?? []).filter(
+  let ds = (datasets.value ?? []).filter(
     (dataset) =>
       dataset.title?.toLowerCase().includes(query) ||
       dataset.description?.toLowerCase().includes(query),
   );
+  console.log(ds)
+  return ds
 });
+
+const showNewVersionBtn = (dataset: any) => {
+  const isLatestPublishedDataset = !datasets?.value?.some(
+    currentDataset => 
+      currentDataset.status == "published" && 
+      currentDataset.created > dataset.created && 
+      currentDataset.canonicalId == dataset.canonicalId
+  );
+
+  const hasDraftVersion = !datasets?.value?.some(
+    currentDataset => 
+      currentDataset.status == "draft" && 
+      currentDataset.canonicalId == dataset.canonicalId
+  );
+
+  return (
+    isLatestPublishedDataset && 
+    dataset.status == "published" && 
+    hasDraftVersion
+  )
+    
+}
 
 const newDatasetForm = useTemplateRef("newDatasetForm");
 const newDatasetSchema = z.object({
   title: z.string().min(1, "Title is required"),
-  description: z.string().optional(),
+  description: z.string().trim().min(1, "Description is required"),
   imageUrl: z.string().optional(),
   type: z.string().optional(),
-  version: z.string().optional(),
+  version: z.string().trim().min(1, "Version is required"),
 });
 const newDatasetState = reactive({
   title: "",
@@ -105,10 +129,12 @@ const createNewVersion = async (datasetId: string) => {
     })
     .catch((error) => {
       console.error("Error creating new version:", error);
+      let userErrorMessage = error.statusMessage ?? "Please try again later"
       toast.add({
         title: "Error creating new version",
-        description: "Please try again later",
+        description: userErrorMessage,
         icon: "material-symbols:error",
+        color: "error"
       });
     })
     .finally(() => {
@@ -163,25 +189,37 @@ const dropdownItems = ref([
                 @submit="onSubmit"
               >
                 <UFormField label="Title" name="title">
-                  <UInput v-model="newDatasetState.title" type="text" />
+                  <UInput
+                    v-model="newDatasetState.title"
+                    placeholder="Retinal Imaging in Type 2 Diabetes"
+                    type="text"
+                  />
                 </UFormField>
 
-                <UFormField label="Description" name="description">
-                  <UInput v-model="newDatasetState.description" type="text" />
-                </UFormField>
-
-                <UFormField label="Type" name="type">
-                  <UInput v-model="newDatasetState.type" type="text" />
+                <UFormField label="Description" name="description" required>
+                  <UInput
+                    v-model="newDatasetState.description"
+                    placeholder="A brief summary of what this dataset contains"
+                    type="text"
+                  />
                 </UFormField>
 
                 <UFormField label="Version" name="version">
-                  <UInput v-model="newDatasetState.version" type="text" />
+                  <UInput
+                    v-model="newDatasetState.version"
+                    placeholder="1.0"
+                    type="text"
+                  />
                 </UFormField>
 
                 <!-- New Banner Image Field -->
                 <UFormField label="Banner Image URL" name="imageUrl">
                   <!-- Accepts only JPEG and PNG -->
-                  <UInput v-model="newDatasetState.imageUrl" type="href" />
+                  <UInput
+                    v-model="newDatasetState.imageUrl"
+                    placeholder="https://example.com/banner.png"
+                    type="href"
+                  />
                 </UFormField>
               </UForm>
             </div>
@@ -269,7 +307,11 @@ const dropdownItems = ref([
                         name="version"
                         description="The version number of the new dataset"
                       >
-                        <UInput v-model="newDatasetState.version" type="text" />
+                        <UInput
+                          v-model="newDatasetState.version"
+                          placeholder="1.0"
+                          type="text"
+                        />
                       </UFormField>
 
                       <UButton
@@ -285,7 +327,7 @@ const dropdownItems = ref([
                   </template>
 
                   <UButton
-                    v-if="dataset.status === 'published'"
+                    v-if="showNewVersionBtn(dataset)"
                     color="primary"
                     variant="outline"
                     label="Create a new version"

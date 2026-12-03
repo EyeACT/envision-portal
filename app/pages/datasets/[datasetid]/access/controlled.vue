@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { InternalApi } from "nitropack/types";
 import * as z from "zod";
 import type { FormSubmitEvent } from "@nuxt/ui";
 
@@ -16,9 +17,9 @@ const loading = ref(false);
 
 const { datasetid } = route.params as { datasetid: string };
 
-const { data: dataset, error } = await useFetch(
-  `/api/discover/dataset/${datasetid}`,
-);
+const { data: dataset, error } = await useFetch<
+  InternalApi["/api/discover/dataset/:datasetid"]["get"]
+>(`/api/discover/dataset/${datasetid}`);
 
 if (error.value) {
   toast.add({
@@ -123,7 +124,12 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
 
       <div class="flex flex-col gap-6 pt-4">
         <div class="flex flex-col gap-1">
-          <UBadge class="w-max" color="primary" variant="outline">
+          <UBadge
+            v-if="dataset?.versionTitle"
+            class="w-max"
+            color="primary"
+            variant="outline"
+          >
             Version {{ dataset?.versionTitle }}
           </UBadge>
 
@@ -177,16 +183,28 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
           >
             <div class="grid grid-cols-1 gap-6 md:grid-cols-2">
               <UFormField label="Given Name" name="givenName" required>
-                <UInput v-model="state.givenName" class="w-full" />
+                <UInput
+                  v-model="state.givenName"
+                  placeholder="Frances"
+                  class="w-full"
+                />
               </UFormField>
 
               <UFormField label="Family Name" name="familyName" required>
-                <UInput v-model="state.familyName" class="w-full" />
+                <UInput
+                  v-model="state.familyName"
+                  placeholder="Arnold"
+                  class="w-full"
+                />
               </UFormField>
             </div>
 
             <UFormField label="Affiliation" name="affiliation" required>
-              <UInput v-model="state.affiliation" class="w-full" />
+              <UInput
+                v-model="state.affiliation"
+                placeholder="California Institute of Technology"
+                class="w-full"
+              />
             </UFormField>
 
             <UFormField
@@ -240,7 +258,12 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
         <div v-if="myRequests?.length" class="flex flex-col gap-3">
           <USeparator class="my-3" />
 
-          <h2 class="text-lg font-medium">Your requests for this dataset</h2>
+          <div class="flex w-full flex-col">
+            <h2 class="text-lg font-medium">Your requests for this dataset</h2>
+            <p class="text-gray-500 dark:text-gray-400">
+              Track the status of requests you have already submitted.
+            </p>
+          </div>
 
           <NuxtLink
             v-for="request in myRequests"

@@ -1,7 +1,7 @@
 import { z } from "zod";
 import FORM_JSON from "@/assets/data/form.json";
 import { isValidORCIDValue, isValidRORValue } from "~/utils/validations";
-import { uniqueItemsRefine } from "./study_schemas";
+import { editableRows, uniqueItemsRefine } from "./study_schemas";
 
 const accessTypeOptions = FORM_JSON.datasetAccessTypeOptions.map(
   (opt) => opt.value,
@@ -81,7 +81,7 @@ export const validateNameIdentifier = (data: any, ctx: z.RefinementCtx) => {
   }
 };
 
-export const DatasetMetadataAboutSchema = z
+export const datasetOtherSchema = z
   .object({
     acknowledgement: z.string(),
     format: z.array(z.string()),
@@ -119,25 +119,6 @@ export const rightsSchema = z
     uri: z.string().trim().optional(),
   })
   .strict();
-
-export const DatasetMetadataAccessRightsSchema = z
-  .object({
-    access: accessSchema,
-    rights: rightsSchema,
-  })
-  .strict()
-  .superRefine((data, ctx) => {
-    if (
-      (data.rights.identifier && !data.rights.identifierScheme) ||
-      (!data.rights.identifier && data.rights.identifierScheme)
-    ) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        message:
-          "Both identifier and identifierScheme must be provided together",
-      });
-    }
-  });
 
 export const deIdentSchema = z
   .object({
@@ -192,15 +173,26 @@ export const subjectSchema = z
   })
   .strict();
 
-export const DatasetMetadataDataManagementSchema = z
+export const DatasetMetadataAccessDataUseSchema = z
   .object({
+    access: accessSchema,
     consent: consentSchema,
     deidentLevel: deIdentSchema,
-    subjects: z
-      .array(subjectSchema.superRefine(subjectRefine))
-      .min(1, "At least one subject is required"),
+    rights: rightsSchema,
   })
-  .strict();
+  .strict()
+  .superRefine((data, ctx) => {
+    if (
+      (data.rights.identifier && !data.rights.identifierScheme) ||
+      (!data.rights.identifier && data.rights.identifierScheme)
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message:
+          "Both identifier and identifierScheme must be provided together",
+      });
+    }
+  });
 
 export const aboutSchema = z.object({
   id: z.string().optional(),
@@ -237,11 +229,15 @@ export const titleSchema = z.object({
 });
 
 export const DatasetMetadataGeneralInformationSchema = z.object({
-  DatasetDate: z.array(aboutSchema).min(1, "At least one date is required"),
-  DatasetDescription: z
-    .array(descriptionSchema)
-    .min(1, "At least Abstract description is required"),
-  DatasetTitle: z.array(titleSchema).min(1, "At least Main title is required"),
+  DatasetDescription: editableRows(
+    descriptionSchema,
+    "At least Abstract description is required",
+  ),
+  DatasetOther: datasetOtherSchema.pick({
+    language: true,
+    resourceTypeName: true,
+  }),
+  DatasetTitle: editableRows(titleSchema, "At least Main title is required"),
 });
 
 export const altIdentifierSchema = z
@@ -253,14 +249,6 @@ export const altIdentifierSchema = z
     type: z.string().refine((v) => identTypeOptions.includes(v), {
       message: `Identifier type must be one of: ${identTypeOptions.join(", ")}`,
     }),
-  })
-  .strict();
-
-export const DatasetMetadataIdentifiersSchema = z
-  .object({
-    DatasetAlternateIdentifier: z
-      .array(altIdentifierSchema)
-      .min(1, "At least one alternate identifier is required"),
   })
   .strict();
 
@@ -301,11 +289,20 @@ export const relatedIdentSchema = z
   })
   .strict();
 
-export const DatasetMetadataRelatedIdentifiersSchema = z
+export const DatasetMetadataAdditionalDetailsSchema = z
   .object({
-    relatedIdentifiers: z
-      .array(relatedIdentSchema.superRefine(relatedIdentRefine))
-      .min(1, "At least one related identifier is required"),
+    DatasetAlternateIdentifier: editableRows(altIdentifierSchema),
+    DatasetDate: editableRows(aboutSchema),
+    DatasetOther: datasetOtherSchema.pick({
+      acknowledgement: true,
+      format: true,
+      size: true,
+      standardsFollowed: true,
+    }),
+    DatasetRelatedIdentifier: editableRows(
+      relatedIdentSchema.superRefine(relatedIdentRefine),
+    ),
+    DatasetSubject: editableRows(subjectSchema.superRefine(subjectRefine)),
   })
   .strict();
 
@@ -368,7 +365,7 @@ const baseCreatorObjectSchema = z
       ]) // Second union option allows for JSON.stringified input
       .optional(),
     deleted: z.boolean().optional(),
-    familyName: z.string(),
+    familyName: z.string().nullable(),
     givenName: z.string(),
     local: z.boolean().optional(),
     nameIdentifier: z.string().optional(),
@@ -519,11 +516,11 @@ export const managingOrgSchema = z
 
 export const DatasetMetadataTeamSchema = z
   .object({
-    contributors: z.array(
+    contributors: editableRows(
       contributorSchema.superRefine(validateNameIdentifier),
     ),
-    creators: z.array(creatorSchema),
-    funders: z.array(funderSchema.superRefine(funderRefine)),
+    creators: editableRows(creatorSchema),
+    funders: editableRows(funderSchema.superRefine(funderRefine)),
     managingOrganization: managingOrgSchema.superRefine(managingOrgRefine),
   })
   .strict();
@@ -549,7 +546,12 @@ export const DatasetMetadataPublishSchema = z.object({
     ),
   DatasetConsent: consentSchema.strip(),
   DatasetContributor: z
-    .array(contributorSchema.strip().superRefine(validateNameIdentifier))
+    .array(
+      contributorSchema
+        .extend({ creator: z.boolean() })
+        .strip()
+        .superRefine(validateNameIdentifier),
+    )
     .superRefine(
       uniqueItemsRefine(
         (item) =>
@@ -557,7 +559,10 @@ export const DatasetMetadataPublishSchema = z.object({
         "Duplicate contributor with same given name, family name, and name type.",
         "givenName",
       ),
-    ),
+    )
+    .refine((items) => items.some((item) => item.creator), {
+      message: "At least one creator is required.",
+    }),
   DatasetDate: z
     .array(aboutSchema)
     .superRefine(
@@ -580,6 +585,13 @@ export const DatasetMetadataPublishSchema = z.object({
         "Duplicate description with same type.",
         "type",
       ),
+    )
+    .refine(
+      (items) =>
+        items.some(
+          (item) => item.type === "Abstract" && item.description.trim(),
+        ),
+      { message: "An abstract is required." },
     ),
   DatasetFunder: z
     .array(funderSchema.strip().superRefine(funderRefine))
@@ -595,7 +607,7 @@ export const DatasetMetadataPublishSchema = z.object({
   DatasetManagingOrganization: managingOrgSchema
     .strip()
     .superRefine(managingOrgRefine),
-  DatasetOther: DatasetMetadataAboutSchema.strip(),
+  DatasetOther: datasetOtherSchema.strip(),
   DatasetRelatedIdentifier: z
     .array(relatedIdentSchema.strip().superRefine(relatedIdentRefine))
     .superRefine(
@@ -624,7 +636,10 @@ export const DatasetMetadataPublishSchema = z.object({
         "Duplicate title.",
         "title",
       ),
-    ),
+    )
+    .refine((items) => items.some((item) => item.type === "MainTitle"), {
+      message: "A main title is required.",
+    }),
   description: z.string().min(1, "Description is required"),
   doi: z.string().nullable(),
   imageUrl: z.string().url("Image URL must be a valid URL"),

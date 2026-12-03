@@ -4,7 +4,11 @@ import type { FormSubmitEvent, FormError } from "@nuxt/ui";
 import { nanoid } from "nanoid";
 import FORM_JSON from "~/assets/data/form.json";
 import AI_FIELDS from "~/assets/data/ai-extract-fields.json";
-import type { ExtractedValues, ExtractField } from "@/components/ai/ExtractDrawer.vue";
+import LANGUAGES_JSON from "@/assets/data/languages.json";
+import type {
+  ExtractedValues,
+  ExtractField,
+} from "@/components/ai/ExtractDrawer.vue";
 
 definePageMeta({
   middleware: ["auth"],
@@ -12,27 +16,21 @@ definePageMeta({
 
 const route = useRoute();
 const toast = useToast();
-const dayjs = useDayjs();
 
 const { datasetId } = route.params as {
   datasetId: string;
 };
+
+const languageOptions = LANGUAGES_JSON.map((language) => ({
+  label: language.name,
+  value: language.alpha2,
+}));
 
 const saveLoading = ref(false);
 const isSubmitting = ref(false);
 const originalStateString = ref("");
 
 const schema = z.object({
-  dates: z.array(
-    z.object({
-      id: z.string(),
-      date: z.string(),
-      deleted: z.boolean(),
-      information: z.string(),
-      local: z.boolean(),
-      type: z.string(),
-    }),
-  ),
   descriptions: z.array(
     z.object({
       id: z.string(),
@@ -42,6 +40,8 @@ const schema = z.object({
       type: z.string(),
     }),
   ),
+  language: z.string(),
+  resourceTypeName: z.string(),
   titles: z.array(
     z.object({
       id: z.string(),
@@ -56,12 +56,13 @@ const schema = z.object({
 type Schema = z.output<typeof schema>;
 
 const state = reactive<Schema>({
-  dates: [],
   descriptions: [],
+  language: "",
+  resourceTypeName: "",
   titles: [],
 });
 
-const { data, error } = await useFetch(
+const { data, error, refresh } = await useFetch(
   `/api/datasets/${datasetId}/metadata/general-information`,
   {},
 );
@@ -74,19 +75,10 @@ if (error.value) {
   });
 }
 
-if (data.value) {
-  useSeoMeta({
-    title: data.value.title,
-  });
+// Fills the form from the fetched data, on page load and again after each save.
+const loadFormState = () => {
+  if (!data.value) return;
 
-  state.dates = data.value.DatasetDate.map((item: any) => ({
-    id: item.id,
-    date: item.date ? dayjs(item.date).format("YYYY-MM-DD") : "",
-    deleted: false,
-    information: item.information,
-    local: false,
-    type: item.type,
-  }));
   state.descriptions = data.value.DatasetDescription.map(
     (description: any) => ({
       id: description.id,
@@ -96,6 +88,8 @@ if (data.value) {
       type: description.type,
     }),
   );
+  state.language = data.value.DatasetOther?.language ?? "";
+  state.resourceTypeName = data.value.DatasetOther?.resourceTypeName ?? "";
   state.titles = data.value.DatasetTitle.map((title: any) => ({
     id: title.id,
     title: title.title,
@@ -103,7 +97,14 @@ if (data.value) {
     local: false,
     type: title.type,
   }));
+};
 
+if (data.value) {
+  useSeoMeta({
+    title: data.value.title,
+  });
+
+  loadFormState();
   originalStateString.value = JSON.stringify(state);
 }
 
@@ -111,11 +112,10 @@ const isDirty = computed(() => {
   return JSON.stringify(state) !== originalStateString.value;
 });
 
-const { 
-  showLeaveModal, 
-  confirmLeave, 
-  cancelLeave 
-} = useUnsavedChangesGuard({ isDirty, isSubmitting });
+const { showLeaveModal, confirmLeave, cancelLeave } = useUnsavedChangesGuard({
+  isDirty,
+  isSubmitting,
+});
 
 const addTitle = () => {
   state.titles.push({
@@ -159,137 +159,102 @@ const removeDescription = (index: number) => {
   }
 };
 
-const addDate = () => {
-  state.dates.push({
-    id: nanoid(),
-    date: "",
-    deleted: false,
-    information: "",
-    local: true,
-    type: "",
-  });
-};
-
-const removeDate = (index: number) => {
-  const date = state.dates[index];
-  if (!date) return;
-
-  if (date.local) {
-    state.dates.splice(index, 1);
-  } else {
-    date.deleted = true;
-  }
-};
-
 const validate = (state: any): FormError[] => {
   const errors: FormError[] = [];
   const activeTitles = state.titles?.filter((item: any) => !item.deleted) ?? [];
 
   if (activeTitles.length === 0) {
-    errors.push({ 
-      name: "titles", 
-      message: "Please add at least one title." 
+    errors.push({
+      name: "titles",
+      message: "Please add at least one title.",
     });
   }
 
   const seenTitles = new Set<string>();
-  activeTitles.forEach((item: any, index: number) => {
+  state.titles.forEach((item: any, index: number) => {
+    if (item.deleted) return;
+
     const key = item.title?.trim().toLowerCase();
     if (seenTitles.has(key)) {
-      errors.push({ 
-        name: `title-${index}`, 
-        message: "Duplicate title." 
+      errors.push({
+        name: `title-${index}`,
+        message: "Duplicate title.",
       });
     }
     seenTitles.add(key);
   });
 
-  activeTitles.forEach((item: any, index: number) => {
+  state.titles.forEach((item: any, index: number) => {
+    if (item.deleted) return;
+
     if (!item.title?.trim()) {
-      errors.push({ 
-        name: `title-${index}`, 
-        message: "Title value is required." 
+      errors.push({
+        name: `title-${index}`,
+        message: "Title value is required.",
       });
     }
     if (!item.type?.trim()) {
-      errors.push({ 
-        name: `title-type-${index}`, 
-        message: "Title type is required." 
+      errors.push({
+        name: `title-type-${index}`,
+        message: "Title type is required.",
       });
     }
   });
 
-  const activeDescriptions = state.descriptions?.filter((item: any) => !item.deleted) ?? [];
+  const activeDescriptions =
+    state.descriptions?.filter((item: any) => !item.deleted) ?? [];
 
   if (activeDescriptions.length === 0) {
-    errors.push({ 
-      name: "descriptions", 
-      message: "At least one Abstract description is required." 
+    errors.push({
+      name: "descriptions",
+      message: "At least one Abstract description is required.",
     });
   }
 
   const seenDescriptions = new Set<string>();
-  activeDescriptions.forEach((item: any, index: number) => {
+  state.descriptions.forEach((item: any, index: number) => {
+    if (item.deleted) return;
+
     const key = `${item.description?.trim().toLowerCase()}|${item.type?.trim().toLowerCase()}`;
     if (seenDescriptions.has(key)) {
-      errors.push({ 
-        name: `description-${index}`, 
-        message: "Duplicate description with same type." 
+      errors.push({
+        name: `description-${index}`,
+        message: "Duplicate description with same type.",
       });
     }
     seenDescriptions.add(key);
   });
 
-  activeDescriptions.forEach((item: any, index: number) => {
+  state.descriptions.forEach((item: any, index: number) => {
+    if (item.deleted) return;
+
     if (!item.description?.trim()) {
-      errors.push({ 
-        name: `description-${index}`, 
-        message: "Description value is required." 
+      errors.push({
+        name: `description-${index}`,
+        message: "Description value is required.",
       });
     }
     if (!item.type?.trim()) {
-      errors.push({ 
-        name: `description-type-${index}`, 
-        message: "Description type is required." 
+      errors.push({
+        name: `description-type-${index}`,
+        message: "Description type is required.",
       });
     }
   });
 
-  const activeDates = state.dates?.filter((item: any) => !item.deleted) ?? [];
-
-  if (activeDates.length === 0) {
-    errors.push({ 
-      name: "dates", 
-      message: "Please add at least one date." 
+  if (!state.resourceTypeName?.trim()) {
+    errors.push({
+      name: "resourceTypeName",
+      message: "Resource type name is required.",
     });
   }
 
-  const seenDates = new Set<string>();
-  activeDates.forEach((item: any, index: number) => {
-    const key = item.type?.trim().toLowerCase();
-    if (seenDates.has(key)) {
-      errors.push({ 
-        name: `date-type-${index}`, 
-        message: "Duplicate date. Dates are unique by type" 
-      });
-    }
-    seenDates.add(key);
-  });
-
-  activeDates.forEach((item: any, index: number) => {
-    if (!item.date?.trim()) {
-      errors.push({ 
-        name: `date-${index}`, 
-        message: "Date value is required." 
-      });
-    }
-    if (!item.type?.trim()) {
-      errors.push({ 
-        name: `date-type-${index}`, 
-        message: "Date type is required." 
-      });
-    }
-  });
+  if (!state.language) {
+    errors.push({
+      name: "language",
+      message: "Language is required.",
+    });
+  }
 
   return errors;
 };
@@ -299,18 +264,16 @@ async function executeSave(formData: typeof state) {
   isSubmitting.value = true;
 
   const b = {
-    DatasetDate: formData.dates.map((date: any) => {
-      const d = { ...date };
-      if (d.local) delete d.id;
-      if (!d.deleted) delete d.deleted;
-      return d;
-    }),
     DatasetDescription: formData.descriptions.map((description: any) => {
       const d = { ...description };
       if (d.local) delete d.id;
       if (!d.deleted) delete d.deleted;
       return d;
     }),
+    DatasetOther: {
+      language: formData.language,
+      resourceTypeName: formData.resourceTypeName,
+    },
     DatasetTitle: formData.titles.map((title: any) => {
       const d = { ...title };
       if (d.local) delete d.id;
@@ -320,19 +283,21 @@ async function executeSave(formData: typeof state) {
   };
 
   try {
-    const res = await $fetch(`/api/datasets/${datasetId}/metadata/general-information`, {
+    await $fetch(`/api/datasets/${datasetId}/metadata/general-information`, {
       body: b,
       method: "PUT",
     });
-    console.log(res);
+
+    // Reload so new rows get their real ids and removed rows drop out of the form.
+    await refresh();
+    if (!error.value) loadFormState();
+    originalStateString.value = JSON.stringify(state);
 
     toast.add({
       title: "Success",
       color: "success",
       description: "The form has been submitted.",
     });
-
-    originalStateString.value = JSON.stringify(state);
   } catch (err) {
     console.error(err);
     toast.add({
@@ -352,10 +317,11 @@ async function onSubmit(event: FormSubmitEvent<typeof state>) {
 
 // AI extraction drawer
 const drawerOpen = ref(false);
-const pageFields = AI_FIELDS["metadata/general-information"].fields as ExtractField[];
+const pageFields = AI_FIELDS["metadata/general-information"]
+  .fields as ExtractField[];
 
 const onApplyExtracted = (_values: ExtractedValues) => {
-  // TODO: map _values onto state.titles / state.descriptions / state.dates
+  // TODO: map _values onto state.titles / state.descriptions
   toast.add({
     title: "Fields updated",
     description: "Extracted metadata has been applied to the form.",
@@ -365,9 +331,8 @@ const onApplyExtracted = (_values: ExtractedValues) => {
 </script>
 
 <template>
-  <div class="flex flex-col h-[calc(100vh-6rem)] relative overflow-hidden">
-    
-    <div class="flex-1 overflow-y-auto p-4 pb-28 space-y-6">
+  <div class="relative flex h-[calc(100vh-6rem)] flex-col overflow-hidden">
+    <div class="flex-1 space-y-6 overflow-y-auto p-4 pb-28">
       <UBreadcrumb
         class="mb-4 ml-2"
         :items="[
@@ -387,7 +352,9 @@ const onApplyExtracted = (_values: ExtractedValues) => {
         class="space-y-6"
         @submit="onSubmit"
       >
-        <div class="flex w-full flex-wrap items-center justify-between rounded-lg bg-white p-6 shadow-sm dark:bg-gray-900">
+        <div
+          class="flex w-full flex-wrap items-center justify-between rounded-lg bg-white p-6 shadow-sm dark:bg-gray-900"
+        >
           <div class="flex w-full items-center justify-between gap-3">
             <h1 class="text-2xl font-bold text-gray-900 dark:text-white">
               General Information
@@ -402,61 +369,93 @@ const onApplyExtracted = (_values: ExtractedValues) => {
             />
           </div>
           <p class="text-gray-500 dark:text-gray-400">
-            Some basic information about the dataset is displayed here.
+            Add the titles, descriptions, resource type, and language that
+            identify this dataset.
           </p>
         </div>
 
-        <div class="flex w-full flex-wrap items-center justify-between rounded-lg bg-white p-6 shadow-sm dark:bg-gray-900">
-  <div class="flex w-full flex-col gap-4">
-    <div class="flex w-full flex-col">
-      <h2 class="text-lg font-bold text-gray-900 dark:text-white">Titles</h2>
-      <p class="text-gray-500 dark:text-gray-400">Please add some titles that describe the dataset.</p>
-    </div>
-    <UFormField name="titles">
-      <CardCollapsible
-        v-for="(item, index) in state.titles"
-        v-show="!item.deleted"
-        :key="item.id"
-        class="my-1 shadow-none"
-        :title="item.type === 'MainTitle' ? 'Main Title' : (item.title || `Title ${index + 1}`)"
-        bordered
-      >
-        <template #header-extra>
-          <UButton
-            v-if="item.type !== 'MainTitle'"
-            icon="i-lucide-trash"
-            label="Remove title"
-            variant="soft"
-            color="error"
-            @click="removeTitle(index)"
-          />
-        </template>
-        <div class="flex flex-col gap-3">
-          <UFormField :name="`title-${index}`" label="Name" required>
-            <UInput v-model="item.title" placeholder="Artificial Intelligence" />
-          </UFormField>
-          
-          <!-- Only show Type field if it is NOT a MainTitle -->
-          <UFormField v-if="item.type !== 'MainTitle'" :name="`title-type-${index}`" label="Type">
-            <USelect
-              v-model="item.type"
-              class="w-full"
-              placeholder="Alternative title"
-              :items="FORM_JSON.datasetTitleTypeOptions"
-            />
-          </UFormField>
-        </div>
-      </CardCollapsible>
-    </UFormField>
-    <UButton icon="i-lucide-plus" variant="outline" color="primary" label="Add Title" @click="addTitle" />
-  </div>
-</div>
-
-        <div class="flex w-full flex-wrap items-center justify-between rounded-lg bg-white p-6 shadow-sm dark:bg-gray-900">
+        <div
+          class="flex w-full flex-wrap items-center justify-between rounded-lg bg-white p-6 shadow-sm dark:bg-gray-900"
+        >
           <div class="flex w-full flex-col gap-4">
             <div class="flex w-full flex-col">
-              <h2 class="text-lg font-bold text-gray-900 dark:text-white">Descriptions</h2>
-              <p class="text-gray-500 dark:text-gray-400">Please add some descriptions that describe the dataset.</p>
+              <h2 class="text-lg font-bold text-gray-900 dark:text-white">
+                Titles
+              </h2>
+              <p class="text-gray-500 dark:text-gray-400">
+                Add the titles of this dataset, including any alternative or
+                translated titles.
+              </p>
+            </div>
+            <UFormField name="titles">
+              <CardCollapsible
+                v-for="(item, index) in state.titles"
+                v-show="!item.deleted"
+                :key="item.id"
+                class="my-1 shadow-none"
+                :title="
+                  item.type === 'MainTitle'
+                    ? 'Main Title'
+                    : item.title || `Title ${index + 1}`
+                "
+                bordered
+              >
+                <template #header-extra>
+                  <UButton
+                    v-if="item.type !== 'MainTitle'"
+                    icon="i-lucide-trash"
+                    label="Remove title"
+                    variant="soft"
+                    color="error"
+                    @click="removeTitle(index)"
+                  />
+                </template>
+                <div class="flex flex-col gap-3">
+                  <UFormField :name="`title-${index}`" label="Name" required>
+                    <UInput
+                      v-model="item.title"
+                      placeholder="Retinal Imaging in Type 2 Diabetes"
+                    />
+                  </UFormField>
+
+                  <!-- Only show Type field if it is NOT a MainTitle -->
+                  <UFormField
+                    v-if="item.type !== 'MainTitle'"
+                    :name="`title-type-${index}`"
+                    label="Type"
+                  >
+                    <USelect
+                      v-model="item.type"
+                      class="w-full"
+                      placeholder="Alternative Title"
+                      :items="FORM_JSON.datasetTitleTypeOptions"
+                    />
+                  </UFormField>
+                </div>
+              </CardCollapsible>
+            </UFormField>
+            <UButton
+              icon="i-lucide-plus"
+              variant="outline"
+              color="primary"
+              label="Add Title"
+              @click="addTitle"
+            />
+          </div>
+        </div>
+
+        <div
+          class="flex w-full flex-wrap items-center justify-between rounded-lg bg-white p-6 shadow-sm dark:bg-gray-900"
+        >
+          <div class="flex w-full flex-col gap-4">
+            <div class="flex w-full flex-col">
+              <h2 class="text-lg font-bold text-gray-900 dark:text-white">
+                Descriptions
+              </h2>
+              <p class="text-gray-500 dark:text-gray-400">
+                Add descriptions of this dataset, such as an abstract or a
+                summary of methods.
+              </p>
             </div>
             <UFormField name="descriptions">
               <CardCollapsible
@@ -478,10 +477,22 @@ const onApplyExtracted = (_values: ExtractedValues) => {
                   />
                 </template>
                 <div class="flex flex-col gap-3">
-                  <UFormField :name="`description-${index}`" label="Name" required>
-                    <UTextarea v-model="item.description" placeholder="Artifical Intelligence" class="w-full" />
+                  <UFormField
+                    :name="`description-${index}`"
+                    label="Name"
+                    required
+                  >
+                    <UTextarea
+                      v-model="item.description"
+                      placeholder="This dataset contains retinal images and clinical measurements collected from adults with type 2 diabetes."
+                      class="w-full"
+                    />
                   </UFormField>
-                  <UFormField :name="`description-type-${index}`" label="Type" required>
+                  <UFormField
+                    :name="`description-type-${index}`"
+                    label="Type"
+                    required
+                  >
                     <USelect
                       v-model="item.type"
                       class="w-full"
@@ -493,48 +504,66 @@ const onApplyExtracted = (_values: ExtractedValues) => {
                 </div>
               </CardCollapsible>
             </UFormField>
-            <UButton icon="i-lucide-plus" variant="outline" color="primary" label="Add Description" @click="addDescription" />
+            <UButton
+              icon="i-lucide-plus"
+              variant="outline"
+              color="primary"
+              label="Add Description"
+              @click="addDescription"
+            />
           </div>
         </div>
 
-        <div class="flex w-full flex-wrap items-center justify-between rounded-lg bg-white p-6 shadow-sm dark:bg-gray-900">
+        <div
+          class="flex w-full flex-wrap items-center justify-between rounded-lg bg-white p-6 shadow-sm dark:bg-gray-900"
+        >
           <div class="flex w-full flex-col gap-4">
             <div class="flex w-full flex-col">
-              <h2 class="text-lg font-bold text-gray-900 dark:text-white">Dates</h2>
-              <p class="text-gray-500 dark:text-gray-400">Please add some dates that describe the dataset.</p>
+              <h2 class="text-lg font-bold text-gray-900 dark:text-white">
+                About
+              </h2>
+              <p class="text-gray-500 dark:text-gray-400">
+                Additional information about this dataset
+              </p>
             </div>
-            <UFormField name="dates">
-              <CardCollapsible
-                v-for="(item, index) in state.dates"
-                v-show="!item.deleted"
-                :key="item.id"
-                class="my-1 shadow-none"
-                :title="item.date || `Date ${index + 1}`"
-                bordered
+
+            <UFormField
+              label="A single term describing the domain or content of the dataset."
+              name="resourceTypeName"
+              required
+            >
+              <UInput
+                v-model="state.resourceTypeName"
+                class="w-full"
+                placeholder="Clinical Trial Data"
+              />
+              <p
+                v-if="state.resourceTypeName"
+                class="p-1 text-sm text-slate-500"
               >
-                <template #header-extra>
-                  <UButton icon="i-lucide-trash" label="Remove date" variant="soft" color="error" @click="removeDate(index)" />
-                </template>
-                <div class="flex flex-col gap-3">
-                  <UFormField :name="`date-${index}`" label="Date" required>
-                    <UInput v-model="item.date" placeholder="2021-01-01" class="w-full" type="date" />
-                  </UFormField>
-                  <UFormField :name="`date-type-${index}`" label="Type" required>
-                    <USelect v-model="item.type" class="w-full" placeholder="Date" :items="FORM_JSON.datasetDateTypeOptions" />
-                  </UFormField>
-                  <UFormField label="Information" name="information">
-                    <UTextarea v-model="item.information" placeholder="Details..." class="w-full" />
-                  </UFormField>
-                </div>
-              </CardCollapsible>
+                Researchers will see this term as `{{ state.resourceTypeName }}
+                dataset` when this dataset is published.
+              </p>
             </UFormField>
-            <UButton icon="i-lucide-plus" variant="outline" color="primary" label="Add Date" @click="addDate" />
+
+            <UFormField
+              label="What is the primary language of the dataset?"
+              name="language"
+              required
+            >
+              <USelect
+                v-model="state.language"
+                class="w-full"
+                placeholder="Select language"
+                :items="languageOptions"
+              />
+            </UFormField>
           </div>
         </div>
       </UForm>
     </div>
 
-    <div class="absolute bottom-0 left-0 right-0 z-10 px-6 pb-6 pt-4">
+    <div class="absolute right-0 bottom-0 left-0 z-10 px-6 pt-4 pb-6">
       <UButton
         form="metadata-general-form"
         type="submit"
@@ -555,11 +584,20 @@ const onApplyExtracted = (_values: ExtractedValues) => {
       <template #body>
         <div class="space-y-4">
           <p class="text-sm text-gray-500 dark:text-gray-400">
-            Are you sure you want to leave this page? Any modifications made to your fields will be permanently discarded.
+            Are you sure you want to leave this page? Any modifications made to
+            your fields will be permanently discarded.
           </p>
           <div class="flex justify-end gap-3 pt-2">
-            <UButton color="error" label="Discard Changes" @click="confirmLeave" />
-          <UButton color="neutral" label="Stay on Page" @click="cancelLeave" />
+            <UButton
+              color="error"
+              label="Discard Changes"
+              @click="confirmLeave"
+            />
+            <UButton
+              color="neutral"
+              label="Stay on Page"
+              @click="cancelLeave"
+            />
           </div>
         </div>
       </template>

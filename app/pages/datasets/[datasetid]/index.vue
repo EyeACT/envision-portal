@@ -1,4 +1,9 @@
 <script setup lang="ts">
+import dayjs from "dayjs";
+import type { InternalApi } from "nitropack/types";
+import { repositorySources } from "#shared/constants/repositorySources";
+import { modalities } from "#shared/constants/modalities";
+
 definePageMeta({
   layout: "public",
 });
@@ -46,9 +51,9 @@ const datasetIndexData = ref<DatasetIndexResponse | null>(null);
 
 const { datasetid } = route.params as { datasetid: string };
 
-const { data: dataset, error } = await useFetch(
-  `/api/discover/dataset/${datasetid}`,
-);
+const { data: dataset, error } = await useFetch<
+  InternalApi["/api/discover/dataset/:datasetid"]["get"]
+>(`/api/discover/dataset/${datasetid}`);
 
 if (error.value) {
   toast.add({
@@ -66,27 +71,61 @@ if (dataset.value) {
   });
 }
 
+const modalityCategories: Record<string, { name: string; color: string }> = {};
+const modalityData: number[] = [];
+dataset?.value?.modalities.forEach((element) => {
+  const currentModality = modalities.find(
+    (item) => item.value === element.modality,
+  );
+  modalityData.push(element.fileCount);
+  modalityCategories[element.modality] = {
+    name: currentModality?.shortLabel ?? element.modality,
+    color: currentModality?.color ?? "#9CA3AF",
+  };
+});
+
+const imageCounts = dataset?.value?.fileSummary.imageFileCount ?? 0;
+const masks = dataset?.value?.fileSummary.maskFileCount ?? 0;
+
+const totalModalityFileCount = modalityData.reduce((acc, num) => acc + num, 0);
+
+// TODO: Failure fallback tooltip if segment struct changes
+const formatModalityTooltip = (segment: unknown) => {
+  let percent = Math.floor((segment.value / totalModalityFileCount) * 100);
+  return `${segment.value} files (${percent}%)`;
+};
+
 const tabItems = [
   {
     icon: "ri:information-line",
     label: "About",
     slot: "about",
   },
-  {
-    icon: "solar:bill-list-bold",
-    label: "Study Metadata",
-    slot: "study-metadata",
-  },
+  ...(dataset.value?.external
+    ? []
+    : [
+        {
+          icon: "solar:bill-list-bold",
+          label: "Study Metadata",
+          slot: "study-metadata",
+        },
+      ]),
   {
     icon: "solar:folder-with-files-line-duotone",
     label: "Dataset Metadata",
     slot: "dataset-metadata",
   },
-  {
-    icon: "solar:history-line-duotone",
-    label: "Healthsheet",
-    slot: "healthsheet",
-  },
+  dataset.value?.external
+    ? {
+        icon: "solar:lock-keyhole-minimalistic-line-duotone",
+        label: "Access Conditions",
+        slot: "access-conditions",
+      }
+    : {
+        icon: "solar:history-line-duotone",
+        label: "Healthsheet",
+        slot: "healthsheet",
+      },
   {
     icon: "solar:folder-with-files-line-duotone",
     label: "Files",
@@ -97,7 +136,47 @@ const tabItems = [
     label: "Versions",
     slot: "versions",
   },
+  {
+    icon: "solar:graph-up-line-duotone",
+    label: "Metrics",
+    slot: "metrics",
+  },
 ];
+
+const accessType = computed(() => {
+  const requiresRequest = dataset.value?.access?.requiresAccessRequest;
+
+  if (requiresRequest === true) {
+    return {
+      color: "warning" as const,
+      description:
+        "You need to request access from the hosting platform before downloading this dataset.",
+      label: "Access request required",
+    };
+  }
+
+  if (requiresRequest === false) {
+    return {
+      color: "success" as const,
+      description:
+        "This dataset can be downloaded from the hosting platform without an access request.",
+      label: "Open access",
+    };
+  }
+
+  return {
+    color: "neutral" as const,
+    description:
+      "We could not find the access requirements for this dataset. Check the hosting platform for details.",
+    label: "Unknown",
+  };
+});
+
+const embargoActive = computed(() => {
+  const embargoUntil = dataset.value?.access?.embargoUntil;
+
+  return embargoUntil ? dayjs(embargoUntil).isAfter(dayjs()) : false;
+});
 
 const getDatasetIndex = async () => {
   await $fetch(`/api/discover/dataset/${datasetid}/datasetIndex`)
@@ -156,7 +235,9 @@ onMounted(() => {
                 >
                   <!-- if on the last index create a different span -->
                   <span class="text-sm font-light">{{
-                    generateCombinedFullName(creator.creatorName)
+                    creator.nameType === "Organizational"
+                      ? creator.creatorName
+                      : generateCombinedFullName(creator.creatorName)
                   }}</span>
 
                   <ButtonIdentifierBadge
@@ -177,14 +258,67 @@ onMounted(() => {
                 </div>
               </div>
 
-              <UBadge class="mt-2 w-max" color="primary" variant="outline">
-                Version {{ dataset?.versionTitle }}
-              </UBadge>
+              <div class="mb-1 flex items-start gap-2">
+                <UBadge
+                  v-if="dataset?.access"
+                  color="error"
+                  variant="subtle"
+                  :icon="
+                    repositorySources.find(
+                      (s) =>
+                        s.name == dataset.access.datasetSource?.toLowerCase(),
+                    )?.icon ?? 'i-lucide-files'
+                  "
+                  class="mt-2 w-max"
+                >
+                  {{ dataset.access.datasetSource }}
+                </UBadge>
+
+                <UBadge
+                  v-else-if="!dataset?.external"
+                  color="primary"
+                  icon="i-lucide-eye"
+                  variant="subtle"
+                  class="mt-2 w-max"
+                >
+                  Envision Portal
+                </UBadge>
+
+                <UBadge
+                  v-if="
+                    dataset?.access?.extractionMethod === 'Manual Registration'
+                  "
+                  color="info"
+                  variant="subtle"
+                  icon="i-lucide-user-check"
+                  class="mt-2 w-max"
+                >
+                  Manually registered
+                </UBadge>
+
+                <UBadge
+                  v-else-if="dataset?.access"
+                  color="warning"
+                  variant="subtle"
+                  icon="i-lucide-orbit"
+                  class="mt-2 w-max"
+                >
+                  Auto-discovered
+                </UBadge>
+
+                <UBadge
+                  v-if="dataset?.versionTitle"
+                  class="mt-2 w-max"
+                  color="primary"
+                  variant="outline"
+                >
+                  Version {{ dataset?.versionTitle }}
+                </UBadge>
+              </div>
             </div>
 
             <div class="mt-3 flex flex-col gap-2">
               <div
-                class="w-max border-b border-dashed border-slate-300 font-medium"
                 v-if="
                   dataset?.metadata?.studyDescription?.conditionsModule
                     ?.keywordList &&
@@ -192,20 +326,56 @@ onMounted(() => {
                     ?.keywordList?.length > 0
                 "
               >
-                Keywords
+                <div
+                  class="w-max border-b border-dashed border-slate-300 font-medium"
+                  v-if="
+                    dataset?.metadata?.studyDescription?.conditionsModule
+                      ?.keywordList &&
+                    dataset?.metadata?.studyDescription?.conditionsModule
+                      ?.keywordList?.length > 0
+                  "
+                >
+                  Keywords
+                </div>
+
+                <div class="flex flex-wrap gap-2">
+                  <UBadge
+                    v-for="item in dataset?.metadata?.studyDescription
+                      ?.conditionsModule?.keywordList"
+                    :key="item.keywordValue"
+                    color="primary"
+                    size="sm"
+                    variant="outline"
+                  >
+                    {{ item.keywordValue }}
+                  </UBadge>
+                </div>
               </div>
 
-              <div class="flex flex-wrap gap-2">
-                <UBadge
-                  v-for="item in dataset?.metadata?.studyDescription
-                    ?.conditionsModule?.keywordList"
-                  :key="item.keywordValue"
-                  color="primary"
-                  size="sm"
-                  variant="outline"
+              <div
+                v-else-if="
+                  dataset?.metadata?.datasetDescription?.subject &&
+                  dataset?.metadata?.datasetDescription?.subject?.length > 0
+                "
+              >
+                <div
+                  class="w-max border-b border-dashed border-slate-300 font-medium"
                 >
-                  {{ item.keywordValue }}
-                </UBadge>
+                  Keywords
+                </div>
+
+                <div class="flex flex-wrap gap-2">
+                  <UBadge
+                    v-for="item in dataset?.metadata?.datasetDescription
+                      ?.subject"
+                    :key="item.subjectValue"
+                    color="primary"
+                    size="sm"
+                    variant="outline"
+                  >
+                    {{ item.subjectValue }}
+                  </UBadge>
+                </div>
               </div>
 
               <div
@@ -273,26 +443,6 @@ onMounted(() => {
                   </template>
                 </UPopover>
               </NuxtLink>
-
-              <!-- <UDropdownMenu
-                v-else
-                :items="downloadDropdownItems"
-                :content="{
-                  align: 'end',
-                  side: 'bottom',
-                  sideOffset: 8,
-                }"
-                :ui="{
-                  content: 'w-max',
-                }"
-              >
-                <UButton
-                  label="Download"
-                  icon="line-md:download-loop"
-                  size="xl"
-                  color="primary"
-                />
-              </UDropdownMenu> -->
 
               <UButton
                 v-if="!dataset?.external"
@@ -399,13 +549,6 @@ onMounted(() => {
                   </div>
                 </div>
 
-                <p
-                  class="mt-3 flex items-center justify-center gap-1 text-xs text-yellow-500"
-                >
-                  <UIcon name="i-heroicons-exclamation-triangle" />
-                  Platform is currently in beta
-                </p>
-
                 <USeparator class="my-1" type="dashed" />
 
                 <div
@@ -413,7 +556,7 @@ onMounted(() => {
                   class="flex justify-center pt-2"
                 >
                   <a
-                    :href="`https://beta.scholardata.io/datasets/${datasetIndexData?.datasetId}`"
+                    :href="`https://scholardata.io/datasets/${datasetIndexData?.datasetId}`"
                     target="_blank"
                     rel="noopener noreferrer"
                     class="inline-flex items-center gap-1 text-xs font-medium text-teal-600 no-underline hover:text-teal-700 hover:underline"
@@ -473,6 +616,96 @@ onMounted(() => {
               />
             </template>
 
+            <template #access-conditions>
+              <div class="flex flex-col gap-6 pb-5">
+                <div class="flex flex-col gap-2">
+                  <h3 class="font-semibold">Access type</h3>
+
+                  <div>
+                    <UBadge :color="accessType.color" variant="subtle">
+                      {{ accessType.label }}
+                    </UBadge>
+                  </div>
+
+                  <p class="text-sm text-gray-500">
+                    {{ accessType.description }}
+                  </p>
+                </div>
+
+                <div class="flex flex-col gap-2">
+                  <h3 class="font-semibold">Conditions</h3>
+
+                  <p
+                    v-if="dataset?.access?.accessConditions"
+                    class="text-sm whitespace-pre-line text-gray-600"
+                  >
+                    {{ dataset.access.accessConditions }}
+                  </p>
+
+                  <p v-else class="text-sm text-gray-400 italic">
+                    No access conditions were provided for this dataset.
+                  </p>
+                </div>
+
+                <div
+                  v-if="dataset?.access?.embargoUntil"
+                  class="flex flex-col gap-2"
+                >
+                  <h3 class="font-semibold">Embargo</h3>
+
+                  <p class="text-sm text-gray-600">
+                    {{ embargoActive ? "Embargoed until" : "Embargo ended on" }}
+                    <time
+                      :datetime="
+                        dayjs(dataset.access.embargoUntil).toISOString()
+                      "
+                    >
+                      {{
+                        dayjs(dataset.access.embargoUntil).format(
+                          "MMMM D, YYYY",
+                        )
+                      }}
+                    </time>
+                  </p>
+                </div>
+
+                <div class="flex flex-col gap-2">
+                  <h3 class="font-semibold">License</h3>
+
+                  <p class="text-sm text-gray-600">
+                    {{
+                      dataset?.metadata.datasetDescription.rights[0]
+                        ?.rightsName || "Unknown"
+                    }}
+                  </p>
+                </div>
+
+                <div class="flex flex-wrap gap-2">
+                  <UButton
+                    v-if="dataset?.access?.accessRequestUrl"
+                    :to="dataset.access.accessRequestUrl"
+                    target="_blank"
+                    label="Request access"
+                    icon="mingcute:external-link-fill"
+                    color="warning"
+                  />
+
+                  <UButton
+                    v-if="dataset?.externalUrl"
+                    :to="dataset.externalUrl"
+                    target="_blank"
+                    :label="
+                      dataset.access?.datasetSource
+                        ? `View on ${dataset.access.datasetSource}`
+                        : 'View on hosting platform'
+                    "
+                    icon="mingcute:external-link-fill"
+                    variant="outline"
+                  />
+                </div>
+              </div>
+            </template>
+
             <template #files>
               <UTree
                 v-if="!dataset?.external"
@@ -494,6 +727,76 @@ onMounted(() => {
                 :id="dataset?.id || ''"
                 :versions="dataset?.versions || []"
               />
+            </template>
+
+            <template #metrics>
+              <h3 class="text-lg font-semibold">Dataset at a Glance</h3>
+
+              <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+                <UCard class="min-w-0">
+                  <h2
+                    class="mb-2 text-sm font-semibold text-gray-900 uppercase dark:text-white"
+                  >
+                    Files Per Modality
+                  </h2>
+                  <div v-if="modalityData.length">
+                    <DonutChart
+                      :data="modalityData"
+                      :tooltip-title-formatter="formatModalityTooltip"
+                      :categories="modalityCategories"
+                      variant="gradient"
+                      glow
+                      :height="200"
+                      :radius="80"
+                      :pad-angle="0.1"
+                      :arc-width="20"
+                    >
+                    </DonutChart>
+                  </div>
+
+                  <UEmpty
+                    v-else
+                    title="No confirmed modality data"
+                    variant="subtle"
+                  />
+                </UCard>
+
+                <div class="flex min-w-0 flex-col gap-4">
+                  <UCard>
+                    <figure
+                      class="flex flex-col items-center gap-1 py-2 text-center"
+                    >
+                      <data
+                        class="text-3xl font-bold text-[var(--ui-primary)]"
+                        :value="imageCounts"
+                      >
+                        {{ imageCounts.toLocaleString() }}
+                      </data>
+
+                      <figcaption>
+                        <h3 class="text-sm font-medium">Image Files</h3>
+                      </figcaption>
+                    </figure>
+                  </UCard>
+
+                  <UCard>
+                    <figure
+                      class="flex flex-col items-center gap-1 py-2 text-center"
+                    >
+                      <data
+                        class="text-3xl font-bold text-[var(--ui-primary)]"
+                        :value="masks"
+                      >
+                        {{ masks.toLocaleString() }}
+                      </data>
+
+                      <figcaption>
+                        <h3 class="text-sm font-medium">Masks Included</h3>
+                      </figcaption>
+                    </figure>
+                  </UCard>
+                </div>
+              </div>
             </template>
           </UTabs>
         </div>
