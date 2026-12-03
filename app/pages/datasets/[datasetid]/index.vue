@@ -3,6 +3,7 @@ import dayjs from "dayjs";
 import type { InternalApi } from "nitropack/types";
 import { repositorySources } from "#shared/constants/repositorySources";
 import { modalities } from "#shared/constants/modalities";
+import { RowValue } from "motion-v";
 
 definePageMeta({
   layout: "public",
@@ -73,7 +74,9 @@ if (dataset.value) {
 
 const modalityCategories: Record<string, { name: string; color: string }> = {};
 const modalityData: number[] = [];
-dataset?.value?.modalities.forEach((element) => {
+const currentModalities = dataset?.value?.modalities ?? []
+currentModalities.sort((a,b) => b.fileCount - a.fileCount)
+currentModalities.forEach((element) => {
   const currentModality = modalities.find(
     (item) => item.value === element.modality,
   );
@@ -95,6 +98,16 @@ const fileTypeCategories = {
     name: "Files",
     color: "var(--ui-primary)"
   }
+}
+
+const fileTypeTotal = fileTypeData.reduce((sum, row) => sum + row.files,  0)
+const fileTypeChartData = fileTypeData.map((row) => ({
+  ...row,
+  percent: fileTypeTotal > 0 ? (row.files / fileTypeTotal) * 100 : 0
+}))
+
+const formatFileTypeLabel = (datam: unknown) => {
+  return `two`
 }
 
 const imageCounts = dataset?.value?.fileSummary.imageFileCount ?? 0
@@ -792,9 +805,13 @@ onMounted(() => {
                     </figure>
                 </UCard>
 
-                <UCard class="min-w-0 md:col-span-2">
-                    <h2 class="mb-2 text-sm font-semibold text-gray-900 uppercase dark:text-white">Files Per Modality</h2>
-                    <div v-if="modalityData.length">    
+                <UCard class="min-w-0 md:col-span-2 ">
+                  <h2 class="mb-2 text-sm font-semibold text-gray-900 uppercase dark:text-white">Files Per Modality</h2>
+                  <div 
+                    class="flex flex-col gap-4 lg:flex-row lg:items-center h-full justify-center min-h-[280px]" 
+                    v-if="modalityData.length">
+                    
+                    <div class="min-w-0 lg:w-1/2">
                       <DonutChart
                         :data="modalityData"
                         :tooltip-title-formatter="formatModalityTooltip"
@@ -805,9 +822,27 @@ onMounted(() => {
                         :radius="80"
                         :pad-angle="0.1"
                         :arc-width="20"
+                        hide-legend="true"
                       >
+                      <p class="text-sm">{{ totalModalityFileCount }} Files</p>
                       </DonutChart>
                     </div>
+
+                    <div class="grid w-fit grid-cols-3 items-center gap-x-1 gap-y-1">
+                      <template  
+                        v-for="{modality, fileCount} in currentModalities"
+                        :key="modality"
+                        >
+                        <span class="inline-flex items-center gap-1">
+                          <span :style="{backgroundColor: modalityCategories[modality].color ?? 'gray'}"  
+                                class="rounded-full size-2 shrink-0"/>
+                          <span>{{  modalityCategories[modality].name ?? modality }}</span>
+                        </span>
+                        <span class="text-right tabular-nums">{{ fileCount }}</span>
+                        <span class="text-right tabular-nums">{{ Math.floor((fileCount / totalModalityFileCount) * 100)}}%</span>
+                      </template>
+                    </div>
+                  </div>
 
                   <UEmpty
                     v-else
@@ -816,33 +851,33 @@ onMounted(() => {
                   />
                 </UCard>
 
-                <UCard class="min-w-0 md:col-span-2">
-                    <h2 class="mb-2 text-sm font-semibold text-gray-900 uppercase dark:text-white">Files Formats</h2>
-                    <div v-if="modalityData.length">    
-                      <BarChart
-                        :data="fileTypeData"
-                        :height="400"
-                        :categories="fileTypeCategories"
-                        :y-axis="['files']"
-                        :y-axis-config="{ tickTextFontSize: '8px', tickTextAlign: 'right' }"
-                        :x-num-ticks="fileTypeData.length"
-                        :radius="3"
-                        :y-grid-line="true"
-                        x-axis="extension"
-                        :x-axis-config="{tickTextAlign: 'right'}"
-                        :legend-position="LegendPosition.TopRight"
-                        :hide-legend="true"
-                        :bar-padding="1"
-                        orientation="horizontal"
-                        aria-label="Files by extension"
-                        aria-description="Number of files grouped by extension."
-                      />
-                    </div>
+                <UCard class="min-w-0 md:col-span-2 ">
+                  <h2 class="mb-2 text-sm font-semibold text-gray-900 uppercase dark:text-white">File Formats</h2>
+                  <div v-if="modalityData.length">    
+                    <div
+                      v-for="row in fileTypeChartData"
+                      :key="row.extension"
+                      class="grid grid-cols-[5rem_minmax(0,1fr)_9rem] items-center gap-2 text-sm"
+                    >
+                      <span>.{{ row.extension }}</span>
 
-                    <UEmpty v-else
-                      title="No confirmed extension data"
-                      variant="subtle"
-                    />
+                      <div class="h-3 overflow-hidden rounded bg-gray-100 dark:bg-gray-800">
+                        <div 
+                          class="h-full rounded bg-[var(--ui-primary)]"
+                          :style="{width: `${row.percent}%`}"
+                        />
+                      </div>
+
+                      <span class="text-left tabular-nums">  
+                        {{ row.files.toLocaleString() }} files {{ row.percent.toFixed(1) }} %
+                      </span>
+                    </div>
+                  </div>
+
+                  <UEmpty v-else
+                    title="No confirmed extension data"
+                    variant="subtle"
+                  />
                 </UCard>
 
               </div>
