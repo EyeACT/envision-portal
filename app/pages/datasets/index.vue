@@ -277,65 +277,72 @@ watch(
 <template>
   <div>
     <UContainer>
-      <div class="space-y-4 border-b border-gray-200 pb-4">
-        <h1 class="text-xl font-semibold">
+      <div class="border-b border-gray-200 pt-10 pb-8">
+        <h1 class="text-3xl font-bold tracking-tight text-gray-900 sm:text-4xl">
           Discover ophthalmic imaging datasets
         </h1>
-        <p>
+        <p class="mt-3 max-w-3xl text-base leading-relaxed text-gray-600">
           Search datasets deposited on the Envision Portal and registered from
           Zenodo and Figshare. Imaging modalities are detected automatically by
           analyzing the image files in each dataset.
         </p>
 
         <!-- search bar -->
-        <div class="flex items-center gap-2">
+        <div class="mt-6 flex max-w-3xl items-center gap-3">
           <UInput
             v-model="searchQuery"
             type="text"
+            size="xl"
             icon="i-lucide-search"
             placeholder="Search titles, descriptions, and keywords"
+            class="flex-1"
             @keyup.enter="searchDatasets"
           />
 
           <UButton
             color="primary"
-            variant="soft"
+            variant="solid"
+            size="xl"
             label="Search"
+            class="px-6"
             @click="searchDatasets"
           />
         </div>
 
-        <div class="flex w-full flex-row items-center gap-20">
-          <div class="flex flex-col">
-            <span class="text-sm font-medium">Datasets</span>
-            <span class="text-xl font-semibold">{{ totalDatasets }}</span>
+        <dl class="mt-8 flex flex-wrap gap-x-14 gap-y-4">
+          <div class="flex flex-col gap-1">
+            <dt class="text-sm text-gray-600">Datasets</dt>
+            <dd class="text-2xl font-bold text-gray-900 tabular-nums">
+              {{ totalDatasets.toLocaleString() }}
+            </dd>
           </div>
 
-          <div class="flex flex-col">
-            <span class="text-sm font-medium">Eye Images Classified</span>
-            <span class="text-xl font-semibold">{{
-              formatFileCount(totalImageFiles ?? 0)
-            }}</span>
+          <div class="flex flex-col gap-1">
+            <dt class="text-sm text-gray-600">Eye images classified</dt>
+            <dd class="text-2xl font-bold text-gray-900 tabular-nums">
+              {{ formatFileCount(totalImageFiles ?? 0) }}
+            </dd>
           </div>
 
-          <div class="flex flex-col">
-            <span class="text-sm font-medium">Imaging Modalities</span>
-            <span class="text-xl font-semibold">{{
-              Object.keys(totalModalityFiles ?? {}).length
-            }}</span>
+          <div class="flex flex-col gap-1">
+            <dt class="text-sm text-gray-600">Imaging modalities</dt>
+            <dd class="text-2xl font-bold text-gray-900 tabular-nums">
+              {{ Object.keys(totalModalityFiles ?? {}).length }}
+            </dd>
           </div>
-          <div class="flex flex-col">
-            <span class="text-sm font-medium">Data Repositories</span>
-            <span class="text-xl font-semibold">{{
-              Object.keys(totalrepositorySources ?? {}).length || 6
-            }}</span>
+
+          <div class="flex flex-col gap-1">
+            <dt class="text-sm text-gray-600">Sources</dt>
+            <dd class="text-2xl font-bold text-gray-900 tabular-nums">
+              {{ Object.keys(totalrepositorySources ?? {}).length || 6 }}
+            </dd>
           </div>
-        </div>
+        </dl>
       </div>
 
-      <div class="mt-4 flex flex-col gap-6 pt-2 md:flex-row">
+      <div class="mt-8 flex flex-col gap-8 md:flex-row">
         <div class="flex flex-col">
-          <h2 class="text-lg font-semibold">Filters</h2>
+          <h2 class="mb-2 text-sm font-semibold text-gray-900">Filters</h2>
           <div class="w-full md:w-[22rem] md:shrink-0">
             <UAccordion
               type="multiple"
@@ -529,7 +536,9 @@ watch(
                 >
                 <strong v-else class="text-gray-900">0</strong>
                 of
-                <strong class="text-gray-900">{{ totalDatasets }}</strong>
+                <strong class="text-gray-900">{{
+                  totalDatasets.toLocaleString()
+                }}</strong>
                 {{ totalDatasets === 1 ? "dataset" : "datasets" }}
               </span>
 
