@@ -872,7 +872,7 @@ onMounted(() => {
                   />
                 </UCard>
 
-                <UCard>
+                <UCard class="min-w-0 md:col-span-2 ">
                   <h2 class="mb-2 text-sm font-semibold text-gray-900 uppercase dark:text-white">File Formats</h2>
                   <div v-if="modalityData.length">    
                     <div
