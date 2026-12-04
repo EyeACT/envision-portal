@@ -16,7 +16,12 @@ export const MetricsSnapshotPayloadSchema = z.object({
   ),
   reach: z.object({
     dois: z.number(),
-    licenseData: z.number().array(),
+    licenseData: z.array(
+      z.object({
+        name: z.string(),
+        datasets: z.number()
+      })
+    ),
     publishers: 
       z.array(
         z.object({

@@ -3,7 +3,6 @@ import dayjs from "dayjs";
 import type { InternalApi } from "nitropack/types";
 import { repositorySources } from "#shared/constants/repositorySources";
 import { modalities } from "#shared/constants/modalities";
-import { RowValue } from "motion-v";
 
 definePageMeta({
   layout: "public",
@@ -861,7 +860,7 @@ onMounted(() => {
                           <span>{{  modalityCategories[modality].name ?? modality }}</span>
                         </span>
                         <span class="text-right tabular-nums">{{ fileCount.toLocaleString() }}</span>
-                        <span class="text-right tabular-nums">{{ Math.floor((fileCount / totalModalityFileCount) * 100)}}%</span>
+                        <span class="text-right tabular-nums">{{ ((fileCount / totalModalityFileCount) * 100).toFixed(1)}}%</span>
                       </template>
                     </div>
                   </div>
@@ -873,7 +872,7 @@ onMounted(() => {
                   />
                 </UCard>
 
-                <UCard class="min-w-0 md:col-span-2 ">
+                <UCard>
                   <h2 class="mb-2 text-sm font-semibold text-gray-900 uppercase dark:text-white">File Formats</h2>
                   <div v-if="modalityData.length">    
                     <div

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-
+import {modalities} from "#shared/constants/modalities"
 const ogImage = `https://kalai.fairdataihub.org/api/generate?title=${encodeURIComponent("Metrics - Envision Portal")}&description=${encodeURIComponent("Usage and growth metrics for the Envision Portal platform")}&app=envision-portal&org=eye-act`;
 
 useSeoMeta({
@@ -15,6 +15,8 @@ definePageMeta({
 });
 
 const { data } = await useFetch("/api/discover/metrics");
+
+
 
 
 const totalDatasets = data.value?.totalDatasets || 0
@@ -34,35 +36,31 @@ const publishedDatasetsPerYearCategories = computed(() => ({
 const xFormatter = (i:number): string => `${publishedDatasetsPerYearData[i]?.year}`
 const yFormatter = (tick: number) => tick.toString()
 
-const donutData = ref(data.value?.reach.licenseData);
 
+const licenseData = data.value?.reach.licenseData ?? []
 
-const licenseLabels = {
-  "cc-by": {
-    name: "cc-by",
-    color: "var(--ui-primary)",
-  },
-  "apache": {
-    name: "apache",
-    color: "var(--ui-info)",
-  },
-  "mit": {
-    name: "mit",
-    color: "var(--ui-success)",
-  },
-  "gnu": {
-    name: "gnu",
-    color: "var(--ui-warning)",
-  },
-  "other": {
-    name: "other",
-    color: "purple",
-  },
-  "unknown": {
-    name: "unkown",
-    color: "var(--ui-error)"
+const donutData : number[] = []
+const licenseCategories: Record<string, {name: string, color: string}> = {}
+const licenseColors = ["#D55E00", "#0072B2", "#E69F00", "#CC79A7", "#56B4E9", "#009E73"]
+
+licenseData.sort((a,b) => b.datasets - a.datasets)
+licenseData.forEach((ld, idx) => {
+  donutData.push(ld.datasets)
+  licenseCategories[ld.name] = {
+    name: ld.name,
+    color: licenseColors[idx] ?? 'gray'
   }
-};
+}) 
+
+
+const totalLicenseFiles: number = donutData.reduce((acc, num) => acc + num, 0) || 0
+// TODO: Failure fallback tooltip if segment struct changes
+const formatLicenseTooltip = (segment: unknown) => {
+  let percent = Math.floor((segment.value / totalLicenseFiles) * 100)
+  return `${segment.value} datasets (${percent}%)`
+}
+
+
 
 const publishersData = data.value?.reach.publishers ?? []
 const publishersCategories = computed(() => ({
@@ -71,23 +69,23 @@ const publishersCategories = computed(() => ({
     color: "var(--ui-primary)"
   }
 }))
+const totalPublisherData = publishersData.reduce((sum, row) => sum + row.datasets, 0)
+const publishersChartData = publishersData.map((pd) => ({
+  ...pd,
+  percent: ((pd.datasets / totalPublisherData) * 100).toFixed(1)
+}))
 
 const modalityData = data.value?.modalityData || []
-const dummyModaltiyCategories = computed(() => ({
-  datasets: {
-    name: "datasets",
-    color: "var(--ui-primary)"
-  },
+modalityData.sort((a,b) => b.datasets - a.datasets)
+const totalModalityFileCount = modalityData.reduce((sum, row) => sum + row.datasets, 0)
+const modalityChartData = modalityData.map(row => ({
+  ...row,
+  percent: ((row.datasets / totalModalityFileCount) * 100).toFixed(1)
 }))
+
 
 const totalConditions = 0
 
-const totalLicenseFiles: number = donutData.value?.reduce((acc, num) => acc + num, 0) || 0
-// TODO: Failure fallback tooltip if segment struct changes
-const formatLicenseTooltip = (segment: unknown) => {
-  let percent = Math.floor((segment.value / totalLicenseFiles) * 100)
-  return `${segment.value} datasets (${percent}%)`
-}
 
 
 </script>
@@ -173,24 +171,28 @@ const formatLicenseTooltip = (segment: unknown) => {
       <UCard>
         <h3 class="mb-2 text-sm font-semibold text-gray-900 uppercase dark:text-white">Datasets by Modality</h3>
         <div v-if="modalityData.length">    
-          <BarChart
-            :data="modalityData"
-            :height="400"
-            :categories="dummyModaltiyCategories"
-            :y-axis="['datasets']"
-            :y-axis-config="{ tickTextFontSize: '8px', tickTextAlign: 'right' }"
-            :x-num-ticks="modalityData.length"
-            :radius="3"
-            :y-grid-line="true"
-            x-axis="modality"
-            :x-axis-config="{tickTextAlign: 'right'}"
-            :legend-position="LegendPosition.TopRight"
-            :hide-legend="true"
-            :bar-padding="1"
-            orientation="horizontal"
-            aria-label="Datasets by modality"
-            aria-description="Number of datasets grouped by modality."
-          />
+          <div 
+            v-for="row in modalityChartData"
+            :key="row.modality"
+            class="grid grid-cols-[2.5rem_minmax(0,1fr)_5rem_5rem] items-center gap-2 text-sm py-1.5"
+          >
+            <span class="text-left break-words min-w-0 text-sm">{{ row.modality }}</span>
+
+            <div class="h-6 overflow-hidden rounded bg-gray-100 dark:bg-gray-800">
+              <div 
+                class="h-full rounded bg-[var(--ui-primary)]"
+                :style="{width: `${row.percent}%`}"
+              />
+            </div>
+
+            <span class="tabular-nums text-right">  
+              {{ row.datasets.toLocaleString() }}  
+            </span>
+
+            <span class="tabular-nums text-right">
+              {{ row.percent }} %
+            </span>
+          </div>
         </div>
 
         <p v-else>
@@ -265,23 +267,52 @@ const formatLicenseTooltip = (segment: unknown) => {
         </UCard>
 
 
-        <UCard>
+        <UCard class="min-w-0">
           <h3 class="mb-2 text-sm font-semibold text-gray-900 uppercase dark:text-white">License Distribution</h3>
-          <DonutChart
-              :data="donutData"
-              :categories="licenseLabels"
-              variant="gradient"
-              glow
-              :height="200"
-              :radius="80"
-              :pad-angle="0.1"
-              :arc-width="20"
-              :tooltip-title-formatter="formatLicenseTooltip"
-              aria-label="Datasets by license"
-              aria-description="Number of datasets grouped by the license they use."
-              v-if="totalLicenseFiles"
-            >
-          </DonutChart>
+          <div 
+            class="flex flex-col gap-4 items-start justify-start lg:flex-row lg:items-center" 
+            v-if="totalLicenseFiles"
+          >
+            <div class="min-w-0 lg:w-[250px] lg:shrink-0 mr-8">
+              <DonutChart
+                  :data="donutData"
+                  :categories="licenseCategories"
+                  variant="gradient"
+                  glow
+                  :height="200"
+                  :arc-width="20"
+                  :tooltip-title-formatter="formatLicenseTooltip"
+                  aria-label="Datasets by license"
+                  aria-description="Number of datasets grouped by the license they use."
+                  hide-legend="true"
+                >
+                  <div class="flex flex-col justify-center text-center"> 
+                    <span 
+                      class="tabular-nums" 
+                      :style="{color: 'var(--ui-text)', fontSize: '1rem'}">
+                      {{ totalLicenseFiles.toLocaleString() }} 
+                    </span>
+                    <span :style="{color: 'var(--ui-text)', fontSize: '1rem'}">Licenses</span>
+                  </div>
+              </DonutChart>
+            </div>
+
+            <div class="grid w-fit grid-cols-3 items-center gap-x-1 gap-y-1">
+              <template  
+                v-for="{name, datasets} in licenseData"
+                :key="name"
+                >
+                <span class="inline-flex items-center gap-1">
+                  <span :style="{backgroundColor: licenseCategories[name]?.color ?? 'gray'}"  
+                        class="rounded-full size-2 shrink-0"/>
+                  <span>{{  name }}</span>
+                </span>
+                <span class="text-right tabular-nums">{{ datasets.toLocaleString() }}</span>
+                <span class="text-right tabular-nums">{{ ((datasets / totalLicenseFiles) * 100).toFixed(1)}}%</span>
+              </template>
+            </div>
+          </div>
+
           <UAlert 
             v-else
             role="status"
@@ -294,29 +325,35 @@ const formatLicenseTooltip = (segment: unknown) => {
 
         <UCard>
           <h3 class="mb-2 text-sm font-semibold text-gray-900 uppercase dark:text-white">Top Publishers and Repositories</h3>
-          <div v-if="publishersData.length">    
-            <BarChart
-              :data="publishersData"
-              :height="400"
-              :categories="publishersCategories"
-              :y-axis="['datasets']"
-              :x-num-ticks="publishersData.length"
-              :radius="3"
-              :y-grid-line="true"
-              x-axis="publisher"
-              :x-axis-config="{tickTextAlign: 'right'}"
-              :legend-position="LegendPosition.TopRight"
-              :hide-legend="true"
-              :bar-padding="1"
-              orientation="horizontal"
-              aria-label="Datasets by publisher"
-              aria-description="Number of datasets grouped by their publisher"
-            />
-        </div>
 
-        <p v-else>
-          No data available.
-        </p>
+          <div v-if="publishersData.length">    
+            <div 
+              v-for="row in publishersChartData"
+              :key="row.publisher"
+              class="grid grid-cols-[4rem_minmax(0,1fr)_5rem_5rem] items-center gap-2 text-sm py-1.5"
+            >
+              <span class="text-left break-words min-w-0 text-sm">{{ row.publisher }}</span>
+
+              <div class="h-6 overflow-hidden rounded bg-gray-100 dark:bg-gray-800">
+                <div 
+                  class="h-full rounded bg-[var(--ui-primary)]"
+                  :style="{width: `${row.percent}%`}"
+                />
+              </div>
+
+              <span class="tabular-nums text-right">  
+                {{ row.datasets.toLocaleString() }}  
+              </span>
+
+              <span class="tabular-nums text-right">
+                {{ row.percent }} %
+              </span>
+            </div>
+          </div>
+
+          <p v-else>
+            No data available.
+          </p>
 
         </UCard>
       </div>
