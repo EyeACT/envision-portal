@@ -11,22 +11,6 @@ definePageMeta({
 const route = useRoute();
 const toast = useToast();
 
-// const downloadDropdownItems = ref([
-//   {
-//     icon: "material-symbols:public",
-//     label: "Download public dataset",
-//     onSelect: () => {
-//       navigateTo(`/datasets/${datasetid}/access/public`);
-//     },
-//   },
-//   {
-//     icon: "ri:git-repository-private-fill",
-//     label: "Request access to controlled dataset",
-//     onSelect: () => {
-//       navigateTo(`/datasets/${datasetid}/access/controlled`);
-//     },
-//   },
-// ]);
 
 /** Scholardata API response for dataset index by DOI */
 interface DatasetIndexResponse {
@@ -92,12 +76,6 @@ const fileTypeData = Object.entries(
 .map(([extension, files]) => ({extension, files}))
 .sort((a,b) => b.files - a.files)
 
-const fileTypeCategories = {
-  files: {
-    name: "Files",
-    color: "var(--ui-primary)"
-  }
-}
 
 const fileTypeTotal = fileTypeData.reduce((sum, row) => sum + row.files,  0)
 const fileTypeChartData = fileTypeData.map((row) => ({
@@ -105,12 +83,7 @@ const fileTypeChartData = fileTypeData.map((row) => ({
   percent: fileTypeTotal > 0 ? (row.files / fileTypeTotal) * 100 : 0
 }))
 
-const formatFileTypeLabel = (datam: unknown) => {
-  return `two`
-}
-
 const imageCounts = dataset?.value?.fileSummary.imageFileCount ?? 0
-const masks = dataset?.value?.fileSummary.maskFileCount ?? 0
 
 const totalModalityFileCount = modalityData.reduce((acc, num) => acc + num, 0) ?? 0
 
@@ -757,11 +730,9 @@ onMounted(() => {
             </template>
 
             <template #metrics>
-              <h3 class="text-lg font-semibold">Dataset at a Glance</h3>
-
-              <div class="grid grid-cols-1 gap-4 md:grid-cols-4">
-
-                <UCard>
+              <h3 class="text-lg font-semibold mb-4">Dataset at a Glance</h3>
+              <div class="grid grid-cols-1 gap-4 md:grid-cols-12">
+                <UCard class="md:col-span-4">
                     <figure class="flex flex-col items-center gap-1 py-2 text-center">
                         <data 
                           class="text-3xl font-bold text-[var(--ui-primary)]"
@@ -776,7 +747,7 @@ onMounted(() => {
                     </figure>
                 </UCard>
 
-                <UCard>
+                <UCard class="md:col-span-4">
                     <figure class="flex flex-col items-center gap-1 py-2 text-center">
                         <data 
                           class="text-3xl font-bold text-[var(--ui-primary)]"
@@ -791,26 +762,11 @@ onMounted(() => {
                     </figure>
                 </UCard>
 
-                <UCard>
+                <UCard class="md:col-span-4">
                     <figure class="flex flex-col items-center gap-1 py-2 text-center">
                         <data 
                           class="text-3xl font-bold text-[var(--ui-primary)]"
-                          :value="masks"
-                          >
-                          {{ (masks).toLocaleString() }}
-                        </data>
-
-                        <figcaption> 
-                          <h3 class="text-sm font-medium">Masks</h3>
-                        </figcaption>
-                    </figure>
-                </UCard>
-
-                <UCard>
-                    <figure class="flex flex-col items-center gap-1 py-2 text-center">
-                        <data 
-                          class="text-3xl font-bold text-[var(--ui-primary)]"
-                          :value="masks"
+                          :value="totalModalityFileCount"
                           >
                           {{ (totalModalityFileCount).toLocaleString() }}
                         </data>
@@ -821,7 +777,7 @@ onMounted(() => {
                     </figure>
                 </UCard>
 
-                <UCard class="min-w-0 md:col-span-2 ">
+                <UCard class="min-w-0 md:col-span-6 ">
                   <h2 class="mb-2 text-sm font-semibold text-gray-900 uppercase dark:text-white">Files Per Modality</h2>
                   <div 
                     class="flex flex-col gap-4 items-start justify-start lg:flex-row lg:items-center" 
@@ -872,7 +828,7 @@ onMounted(() => {
                   />
                 </UCard>
 
-                <UCard class="min-w-0 md:col-span-2 ">
+                <UCard class="min-w-0 md:col-span-6 ">
                   <h2 class="mb-2 text-sm font-semibold text-gray-900 uppercase dark:text-white">File Formats</h2>
                   <div v-if="modalityData.length">    
                     <div
@@ -904,7 +860,6 @@ onMounted(() => {
                     variant="subtle"
                   />
                 </UCard>
-
               </div>
             </template>
           </UTabs>

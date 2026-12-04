@@ -513,7 +513,6 @@ interface ModalityRecord {
 
 interface PublishedDatasetFileSummary {
   imageFileCount: number;
-  maskFileCount: number;
   fileTypeCounts: Record<string, number>;
 }
 
