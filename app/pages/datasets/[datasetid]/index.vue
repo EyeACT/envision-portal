@@ -108,11 +108,31 @@ const tabItems = [
           slot: "study-metadata",
         },
       ]),
+  ...(dataset.value?.external
+    ? []
+    : [
+        {
+          icon: "solar:bill-list-bold",
+          label: "Study Metadata",
+          slot: "study-metadata",
+        },
+      ]),
   {
     icon: "solar:folder-with-files-line-duotone",
     label: "Dataset Metadata",
     slot: "dataset-metadata",
   },
+  dataset.value?.external
+    ? {
+        icon: "solar:lock-keyhole-minimalistic-line-duotone",
+        label: "Access Conditions",
+        slot: "access-conditions",
+      }
+    : {
+        icon: "solar:history-line-duotone",
+        label: "Healthsheet",
+        slot: "healthsheet",
+      },
   dataset.value?.external
     ? {
         icon: "solar:lock-keyhole-minimalistic-line-duotone",
@@ -175,6 +195,7 @@ const embargoActive = computed(() => {
 
   return embargoUntil ? dayjs(embargoUntil).isAfter(dayjs()) : false;
 });
+
 
 const getDatasetIndex = async () => {
   await $fetch(`/api/discover/dataset/${datasetid}/datasetIndex`)
@@ -335,7 +356,63 @@ onMounted(() => {
                 >
                   Keywords
                 </div>
+                v-if="
+                  dataset?.metadata?.studyDescription?.conditionsModule
+                    ?.keywordList &&
+                  dataset?.metadata?.studyDescription?.conditionsModule
+                    ?.keywordList?.length > 0
+                "
+              >
+                <div
+                  class="w-max border-b border-dashed border-slate-300 font-medium"
+                  v-if="
+                    dataset?.metadata?.studyDescription?.conditionsModule
+                      ?.keywordList &&
+                    dataset?.metadata?.studyDescription?.conditionsModule
+                      ?.keywordList?.length > 0
+                  "
+                >
+                  Keywords
+                </div>
 
+                <div class="flex flex-wrap gap-2">
+                  <UBadge
+                    v-for="item in dataset?.metadata?.studyDescription
+                      ?.conditionsModule?.keywordList"
+                    :key="item.keywordValue"
+                    color="primary"
+                    size="sm"
+                    variant="outline"
+                  >
+                    {{ item.keywordValue }}
+                  </UBadge>
+                </div>
+              </div>
+
+              <div
+                v-else-if="
+                  dataset?.metadata?.datasetDescription?.subject &&
+                  dataset?.metadata?.datasetDescription?.subject?.length > 0
+                "
+              >
+                <div
+                  class="w-max border-b border-dashed border-slate-300 font-medium"
+                >
+                  Keywords
+                </div>
+
+                <div class="flex flex-wrap gap-2">
+                  <UBadge
+                    v-for="item in dataset?.metadata?.datasetDescription
+                      ?.subject"
+                    :key="item.subjectValue"
+                    color="primary"
+                    size="sm"
+                    variant="outline"
+                  >
+                    {{ item.subjectValue }}
+                  </UBadge>
+                </div>
                 <div class="flex flex-wrap gap-2">
                   <UBadge
                     v-for="item in dataset?.metadata?.studyDescription

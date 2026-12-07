@@ -671,6 +671,43 @@ model PublishedDataset {
 }
 
 model PublishedDatasetFileSummary {
+    id String @id @default(cuid(2))
+
+    publishedDatasetId Int              @unique
+    publishedDataset   PublishedDataset @relation(fields: [publishedDatasetId], references: [id], onDelete: Cascade)
+
+    itemType String? // Item type in the source repository, e.g. "dataset" | "figure" | "media"
+
+    imageFileCount Int // Includes images inside archives
+    fileTypeCounts Json // { [extension]: count }
+    maskFileCount  Int  @default(0) // Segmentation masks / annotations found among the images
+
+    updated DateTime @updatedAt
+    created DateTime @default(now())
+}
+
+model PublishedDatasetModality {
+    id String @id @default(cuid(2))
+
+    publishedDatasetId Int
+    publishedDataset   PublishedDataset @relation(fields: [publishedDatasetId], references: [id], onDelete: Cascade)
+
+    modality String // e.g. "oct", "fundus_photography"
+    label    String
+
+    fileCount         Int? // null = unknown
+    fileCountComplete Boolean  @default(true)
+    fileExtensions    String[] @default([])
+    detectionMethod   String
+
+    updated DateTime @updatedAt
+    created DateTime @default(now())
+
+    @@unique([publishedDatasetId, modality])
+    @@index([modality])
+}
+
+model PublishedDatasetFileSummary {
     id                 String           @id @default(cuid(2))
     publishedDatasetId Int              @unique
     itemType           String?
@@ -790,4 +827,12 @@ enum InvitationStatuses {
     REJECTED
     RESCINDED
     NORESPONSE
+}
+
+model MetricsSnapshot {
+    id          Int      @id @default(autoincrement())
+    snapshot    Json?
+    generatedAt DateTime @default(now())
+
+    @@index([generatedAt])
 }
