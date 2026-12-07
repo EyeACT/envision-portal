@@ -54,13 +54,6 @@ licenseData.forEach((ld, idx) => {
 
 
 const totalLicenseFiles: number = donutData.reduce((acc, num) => acc + num, 0) || 0
-// TODO: Failure fallback tooltip if segment struct changes
-const formatLicenseTooltip = (segment: unknown) => {
-  let percent = Math.floor((segment.value / totalLicenseFiles) * 100)
-  return `${segment.value} datasets (${percent}%)`
-}
-
-
 
 const publishersData = data.value?.reach.publishers ?? []
 const publishersCategories = computed(() => ({
@@ -277,10 +270,10 @@ const totalConditions = 0
                   :categories="licenseCategories"
                   :height="200"
                   :arc-width="20"
-                  :tooltip-title-formatter="formatLicenseTooltip"
                   aria-label="Datasets by license"
                   aria-description="Number of datasets grouped by the license they use."
-                  hide-legend="true"
+                  :hide-legend="true"
+                  :hide-tooltup="true"
                 >
                   <div class="flex flex-col justify-center text-center"> 
                     <span 

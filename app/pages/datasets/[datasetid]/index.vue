@@ -91,11 +91,7 @@ const censusFileCount = dataset?.value?.fileSummary.censusFileCount ?? 0
 
 const totalFiles = dataset?.value?.external == false ? dataset?.value.data.fileCount : censusFileCount || imageCounts
 
-// TODO: Failure fallback tooltip if segment struct changes
-const formatModalityTooltip = (segment: unknown) => {
-  let percent = Math.floor((segment.value / totalModalityFileCount) * 100);
-  return `${segment.value} files (${percent}%)`;
-};
+
 
 const tabItems = [
   {
@@ -268,7 +264,7 @@ onMounted(() => {
                   :icon="
                     repositorySources.find(
                       (s) =>
-                        s.name == dataset.access.datasetSource?.toLowerCase(),
+                        s.name == dataset?.access?.datasetSource?.toLowerCase(),
                     )?.icon ?? 'i-lucide-files'
                   "
                   class="mt-2 w-max"
@@ -467,16 +463,6 @@ onMounted(() => {
               >
                 Controlled access. The dataset team reviews each request.
               </p>
-
-              <!-- Hidden: Cite has no action yet
-              <UButton
-                v-if="!dataset?.external"
-                label="Cite"
-                icon="flowbite:quote-solid"
-                size="xl"
-                color="neutral"
-              />
-              -->
 
               <USeparator class="my-1" />
 
@@ -788,11 +774,11 @@ onMounted(() => {
                     <div class="min-w-0 lg:w-[250px] lg:shrink-0 mr-8">
                       <DonutChart
                         :data="modalityData"
-                        :tooltip-title-formatter="formatModalityTooltip"
                         :categories="modalityCategories"
                         :height="200"
                         :arc-width="20"
-                        hide-legend="true"
+                        :hide-legend="true"
+                        :hide-tooltip="true"
                       >
                       <div class="flex flex-col justify-center text-center"> 
                         <span 
@@ -811,9 +797,9 @@ onMounted(() => {
                         :key="modality"
                         >
                         <span class="inline-flex items-center gap-1">
-                          <span :style="{backgroundColor: modalityCategories[modality].color ?? 'gray'}"  
+                          <span :style="{backgroundColor: modalityCategories[modality]?.color ?? 'gray'}"  
                                 class="rounded-full size-2 shrink-0"/>
-                          <span>{{  modalityCategories[modality].name ?? modality }}</span>
+                          <span>{{  modalityCategories[modality]?.name ?? modality }}</span>
                         </span>
                         <span class="text-right tabular-nums">{{ fileCount.toLocaleString() }}</span>
                         <span class="text-right tabular-nums">{{ ((fileCount / totalModalityFileCount) * 100).toFixed(1)}}%</span>
