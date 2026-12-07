@@ -893,9 +893,10 @@ model PublishedDatasetFileSummary {
 
     itemType String? // Item type in the source repository, e.g. "dataset" | "figure" | "media"
 
-    imageFileCount Int // Includes images inside archives
-    fileTypeCounts Json // { [extension]: count }
-    maskFileCount  Int  @default(0) // Segmentation masks / annotations found among the images
+    imageFileCount  Int // Includes images inside archives
+    fileTypeCounts  Json // { [extension]: count }
+    maskFileCount   Int  @default(0) // Segmentation masks / annotations found among the images
+    censusFileCount Int  @default(0)
 
     updated DateTime @updatedAt
     created DateTime @default(now())

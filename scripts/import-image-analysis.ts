@@ -157,6 +157,7 @@ const parseFileTypeCounts = (value: string): Record<string, number> => {
 };
 
 const buildRecord = (row: Row) => {
+  const censusFileCount = int(row.census_n_files) // to be displayed as estimate (doesn't count archives and counts hidden files)
   const imageFileCount = int(row.n_image_files);
   const classifiedComplete = int(row.n_classified) >= imageFileCount;
   const partialDownload = row.status === "ok_partial_download";
@@ -194,6 +195,7 @@ const buildRecord = (row: Row) => {
     imageFileCount,
     fileTypeCounts,
     maskFileCount: count("MASK"),
+    censusFileCount: censusFileCount
   };
 
   return { summary, modalities };
