@@ -868,20 +868,36 @@ onMounted(() => {
                       </DonutChart>
                     </div>
 
-                    <div class="grid w-fit grid-cols-3 items-center gap-x-1 gap-y-1">
-                      <template  
-                        v-for="{modality, fileCount} in currentModalities"
-                        :key="modality"
-                        >
-                        <span class="inline-flex items-center gap-1">
-                          <span :style="{backgroundColor: modalityCategories[modality]?.color ?? 'gray'}"  
-                                class="rounded-full size-2 shrink-0"/>
-                          <span>{{  modalityCategories[modality]?.name ?? modality }}</span>
-                        </span>
-                        <span class="text-right tabular-nums">{{ fileCount.toLocaleString() }}</span>
-                        <span class="text-right tabular-nums">{{ ((fileCount / totalModalityFileCount) * 100).toFixed(1)}}%</span>
-                      </template>
-                    </div>
+                    <table 
+                      class="w-fit table-auto text-sm"
+                      style="border-collapse: separate; border-spacing: 0.25rem 0.25rem"  
+                    >
+                      <caption class="sr-only">Files per imaging modality</caption>
+                      <thead class="sr-only">
+                        <tr>
+                          <th scope="col">Modality</th>
+                          <th scope="col">Files</th>
+                          <th scope="col">Percent</th>
+                        </tr>
+                      </thead>
+                      <tbody> 
+                        <tr  
+                          v-for="{modality, fileCount} in currentModalities"
+                          :key="modality"
+                          >
+                          <th scope="row" class="text-left font-normal px-0.5 py-0.5">
+                            <span 
+                              aria-hideen="true"
+                              :style="{backgroundColor: modalityCategories[modality]?.color ?? 'gray'}"  
+                              class="rounded-full size-2 shrink-0 inline-block"
+                            />
+                            {{  modalityCategories[modality]?.name ?? modality }}
+                          </th>
+                          <td class="text-right tabular-nums px-0.2 py-0.5 pl-4">{{ fileCount.toLocaleString() }}</td>
+                          <td class="text-right tabular-nums px-0.2 py-0.5 pl-2">{{ ((fileCount / totalModalityFileCount) * 100).toFixed(1)}}%</td>
+                        </tr>
+                      </tbody>
+                    </table>
                   </div>
 
                   <UEmpty
@@ -893,30 +909,50 @@ onMounted(() => {
 
                 <UCard class="min-w-0 md:col-span-6 ">
                   <h2 class="mb-2 text-sm font-semibold text-gray-900 uppercase dark:text-white">File Formats</h2>
-                  <div v-if="modalityData.length">    
-                    <div
-                      v-for="row in fileTypeChartData"
-                      :key="row.extension"
-                      class="grid grid-cols-[2rem_minmax(0,1fr)_5rem_5rem] items-center gap-2 text-sm py-1.5"
-                    >
-                      <span class="text-left break-words min-w-0 text-sm">.{{ row.extension }}</span>
+                  <table v-if="modalityData.length" class="w-full table-fixed">
+                    <caption class="sr-only">File counts and percentages by file format</caption>
+                    <colgroup>
+                      <col style="width: 2rem"/>
+                      <col />
+                      <col style="width: 5rem" />
+                      <col style="width: 5rem" />
+                    </colgroup>
+                    <thead class="sr-only">
+                      <tr>
+                        <th scope="col" class="text-left">Format</th>
+                        <th scope="col" class="text-left">Distribution</th>
+                        <th scope="col" class="text-left">Files</th>
+                        <th scope="col" class="text-left">Percent</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr
+                        v-for="row in fileTypeChartData"
+                        :key="row.extension"
+                      >
+                        <th class="text-left break-words text-sm font-light" scope="row">.{{ row.extension }}</th>
 
-                      <div class="h-3 overflow-hidden rounded bg-gray-100 dark:bg-gray-800">
-                        <div 
-                          class="h-full rounded bg-[var(--ui-primary)]"
-                          :style="{width: `${row.percent}%`}"
-                        />
-                      </div>
+                        <td class="pl-2"> 
+                          <div 
+                            aria-hidden="true"
+                            class="h-3 overflow-hidden rounded bg-gray-100 dark:bg-gray-800">
+                            <div 
+                              class="h-full rounded bg-[var(--ui-primary)]"
+                              :style="{width: `${row.percent}%`}"
+                            />
+                          </div>
+                        </td>
 
-                      <span class="tabular-nums text-right">  
-                        {{ row.files.toLocaleString() }}  
-                      </span>
+                        <td class="tabular-nums text-right">  
+                          {{ row.files.toLocaleString() }}  
+                        </td>
 
-                      <span class="tabular-nums text-right">
-                        {{ row.percent.toFixed(1) }} %
-                      </span>
-                    </div>
-                  </div>
+                        <td class="tabular-nums text-right">
+                          {{ row.percent.toFixed(1) }} %
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
 
                   <UEmpty v-else
                     title="No confirmed extension data"
