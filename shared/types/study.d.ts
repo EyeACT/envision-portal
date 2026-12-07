@@ -514,6 +514,7 @@ interface ModalityRecord {
 interface PublishedDatasetFileSummary {
   imageFileCount: number;
   fileTypeCounts: Record<string, number>;
+  censusFileCount: number;
 }
 
 interface Dataset {

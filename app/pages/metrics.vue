@@ -209,7 +209,7 @@ const totalConditions = 0
           </div>
 
           <figcaption>
-            <h3 class="text-sm font-medium">Total Conditions</h3>
+            <h3 class="mb-2 text-sm font-semibold text-gray-900 uppercase dark:text-white">Total Conditions</h3>
             <p class="text-muted text-xs">Focused on across all datasets</p>
           </figcaption>
 
@@ -217,13 +217,12 @@ const totalConditions = 0
       </UCard>
 
       <UCard v-else>
-        <h3 class="text-sm font-medium">Total Conditions</h3>
-        <UAlert
-          role="status"
-          color="info"
-          variant="subtle"
+        <h3 class="mb-2 text-sm font-semibold text-gray-900 uppercase dark:text-white">Total Conditions</h3>
+        <UEmpty
           title="No conditions data available at this time."
-        ></UAlert>
+          variant="subtle"
+          role="status"
+        />
       </UCard>
 
 
@@ -258,12 +257,11 @@ const totalConditions = 0
 
         <UCard v-else>
         <h3 class="text-sm font-medium">Datasets with a DOI</h3>
-          <UAlert
-            role="status"
-            color="info"
-            variant="subtle"
+          <UEmpty
             title="No DOI data available at this time."
-          ></UAlert>
+            variant="subtle"
+            role="status"
+          />
         </UCard>
 
 
@@ -313,14 +311,12 @@ const totalConditions = 0
             </div>
           </div>
 
-          <UAlert 
+          <UEmpty
             v-else
-            role="status"
-            color="info"
-            variant="subtle"
             title="No license data available at this time."
-          >
-          </UAlert>
+            variant="subtle"
+            role="status"
+          />
         </UCard>
 
         <UCard>

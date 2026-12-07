@@ -87,7 +87,9 @@ const imageCounts = dataset?.value?.fileSummary.imageFileCount ?? 0
 
 const totalModalityFileCount = modalityData.reduce((acc, num) => acc + num, 0) ?? 0
 
-const totalFiles = dataset?.value?.external == false ? dataset?.value.data.fileCount : imageCounts ?? 0
+const censusFileCount = dataset?.value?.fileSummary.censusFileCount ?? 0
+
+const totalFiles = dataset?.value?.external == false ? dataset?.value.data.fileCount : censusFileCount || imageCounts
 
 // TODO: Failure fallback tooltip if segment struct changes
 const formatModalityTooltip = (segment: unknown) => {
@@ -738,7 +740,7 @@ onMounted(() => {
                           class="text-3xl font-bold text-[var(--ui-primary)]"
                           :value="totalFiles"
                           >
-                          {{ (totalFiles).toLocaleString() }}
+                          ~ {{ (totalFiles).toLocaleString() }}
                         </data>
 
                         <figcaption> 

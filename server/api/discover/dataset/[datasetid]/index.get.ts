@@ -96,7 +96,8 @@ export default defineEventHandler(async (event) => {
     }),
     fileSummary: {
       imageFileCount: publishedDataset?.PublishedDatasetFileSummary?.imageFileCount ?? 0,
-      fileTypeCounts: isFileTypeCounts(publishedDataset?.PublishedDatasetFileSummary?.fileTypeCounts) ? publishedDataset?.PublishedDatasetFileSummary?.fileTypeCounts ?? {} : {}
+      fileTypeCounts: isFileTypeCounts(publishedDataset?.PublishedDatasetFileSummary?.fileTypeCounts) ? publishedDataset?.PublishedDatasetFileSummary?.fileTypeCounts ?? {} : {},
+      censusFileCount: publishedDataset?.PublishedDatasetFileSummary?.censusFileCount ?? 0
     }
   };
 
