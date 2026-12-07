@@ -790,8 +790,6 @@ onMounted(() => {
                         :data="modalityData"
                         :tooltip-title-formatter="formatModalityTooltip"
                         :categories="modalityCategories"
-                        variant="gradient"
-                        glow
                         :height="200"
                         :arc-width="20"
                         hide-legend="true"

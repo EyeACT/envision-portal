@@ -275,8 +275,6 @@ const totalConditions = 0
               <DonutChart
                   :data="donutData"
                   :categories="licenseCategories"
-                  variant="gradient"
-                  glow
                   :height="200"
                   :arc-width="20"
                   :tooltip-title-formatter="formatLicenseTooltip"
