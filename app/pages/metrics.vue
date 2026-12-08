@@ -163,30 +163,54 @@ const totalConditions = 0
 
       <UCard>
         <h3 class="mb-2 text-sm font-semibold text-gray-900 uppercase dark:text-white">Datasets by Modality</h3>
-        <div v-if="modalityData.length">    
-          <div 
-            v-for="row in modalityChartData"
-            :key="row.modality"
-            class="grid grid-cols-[2.5rem_minmax(0,1fr)_5rem_5rem] items-center gap-2 text-sm py-1.5"
-          >
-            <span class="text-left break-words min-w-0 text-sm">{{ row.modality }}</span>
+        <table 
+          v-if="modalityData.length" 
+          class="w-full table-fixed"
+          style="border-collapse: separate; border-spacing: 0 0.9rem"  
+        >
+          <caption class="sr-only">Number of datasets and percentages by modality</caption>
+          <colgroup>
+            <col style="width: 2rem"/>
+            <col />
+            <col style="width: 5rem" />
+            <col style="width: 5rem" />
+          </colgroup>
+          <thead class="sr-only">
+            <tr>
+              <th scope="col" class="text-left">Format</th>
+              <th scope="col" class="text-left">Distribution</th>
+              <th scope="col" class="text-left">Datasets</th>
+              <th scope="col" class="text-left">Percent</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr
+              v-for="row in modalityChartData"
+              :key="row.modality"
+            >
+              <th class="text-left text-sm font-light" scope="row">{{ row.modality }}</th>
 
-            <div class="h-6 overflow-hidden rounded bg-gray-100 dark:bg-gray-800">
-              <div 
-                class="h-full rounded bg-[var(--ui-primary)]"
-                :style="{width: `${row.percent}%`}"
-              />
-            </div>
+              <td class="pl-3"> 
+                <div 
+                  aria-hidden="true"
+                  class="h-6 overflow-hidden rounded bg-gray-100 dark:bg-gray-800">
+                  <div 
+                    class="h-full rounded bg-[var(--ui-primary)]"
+                    :style="{width: `${row.percent}%`}"
+                  />
+                </div>
+              </td>
 
-            <span class="tabular-nums text-right">  
-              {{ row.datasets.toLocaleString() }}  
-            </span>
+              <td class="tabular-nums text-right">  
+                {{ row.datasets.toLocaleString() }}  
+              </td>
 
-            <span class="tabular-nums text-right">
-              {{ row.percent }} %
-            </span>
-          </div>
-        </div>
+              <td class="tabular-nums text-right">
+                {{ row.percent }} %
+              </td>
+            </tr>
+          </tbody>
+        </table>
 
         <p v-else>
           No data available.
@@ -286,20 +310,38 @@ const totalConditions = 0
               </DonutChart>
             </div>
 
-            <div class="grid w-fit grid-cols-3 items-center gap-x-1 gap-y-1">
-              <template  
-                v-for="{name, datasets} in licenseData"
-                :key="name"
-                >
-                <span class="inline-flex items-center gap-1">
-                  <span :style="{backgroundColor: licenseCategories[name]?.color ?? 'gray'}"  
-                        class="rounded-full size-2 shrink-0"/>
-                  <span>{{  name }}</span>
-                </span>
-                <span class="text-right tabular-nums">{{ datasets.toLocaleString() }}</span>
-                <span class="text-right tabular-nums">{{ ((datasets / totalLicenseFiles) * 100).toFixed(1)}}%</span>
-              </template>
-            </div>
+
+
+            <table 
+                class="w-fit table-auto text-sm"
+                style="border-collapse: separate; border-spacing: 0.25rem 0.25rem"  
+              >
+                <caption class="sr-only">Datasets per license type</caption>
+                <thead class="sr-only">
+                  <tr>
+                    <th scope="col">License</th>
+                    <th scope="col">Datasets</th>
+                    <th scope="col">Percent</th>
+                  </tr>
+                </thead>
+                <tbody> 
+                  <tr  
+                    v-for="{name, datasets} in licenseData"
+                    :key="name"
+                    >
+                    <th scope="row" class="text-left font-normal px-0.5 py-0.5">
+                      <span 
+                        aria-hideen="true"
+                        :style="{backgroundColor: licenseCategories[name]?.color ?? 'gray'}"  
+                        class="rounded-full size-2 shrink-0 inline-block"
+                      />
+                      <span class="pl-1">{{  name }}</span>
+                    </th>
+                    <td class="text-right tabular-nums px-0.2 py-0.5 pl-4">{{ datasets.toLocaleString() }}</td>
+                    <td class="text-right tabular-nums px-0.2 py-0.5 pl-2">{{ ((datasets / totalLicenseFiles) * 100).toFixed(1)}}%</td>
+                  </tr>
+                </tbody>
+              </table>
           </div>
 
           <UEmpty
@@ -313,30 +355,54 @@ const totalConditions = 0
         <UCard>
           <h3 class="mb-2 text-sm font-semibold text-gray-900 uppercase dark:text-white">Top Publishers and Repositories</h3>
 
-          <div v-if="publishersData.length">    
-            <div 
-              v-for="row in publishersChartData"
-              :key="row.publisher"
-              class="grid grid-cols-[4rem_minmax(0,1fr)_5rem_5rem] items-center gap-2 text-sm py-1.5"
+          <table 
+              v-if="publishersData.length" 
+              class="w-full table-fixed"
+              style="border-collapse: separate; border-spacing: 0 0.9rem"  
             >
-              <span class="text-left break-words min-w-0 text-sm">{{ row.publisher }}</span>
+            <caption class="sr-only">Top Publishers and Repositories</caption>
+            <colgroup>
+              <col style="width: 2rem"/>
+              <col />
+              <col style="width: 5rem" />
+              <col style="width: 5rem" />
+            </colgroup>
+            <thead class="sr-only">
+              <tr>
+                <th scope="col" class="text-left">Repository</th>
+                <th scope="col" class="text-left">Distribution</th>
+                <th scope="col" class="text-left">Datasets</th>
+                <th scope="col" class="text-left">Percent</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr
+                v-for="row in publishersChartData"
+                :key="row.publisher"
+              >
+                <th class="text-left text-sm font-light" scope="row">{{ row.publisher }}</th>
 
-              <div class="h-6 overflow-hidden rounded bg-gray-100 dark:bg-gray-800">
-                <div 
-                  class="h-full rounded bg-[var(--ui-primary)]"
-                  :style="{width: `${row.percent}%`}"
-                />
-              </div>
+                <td class="pl-8"> 
+                  <div 
+                    aria-hidden="true"
+                    class="h-6 overflow-hidden rounded bg-gray-100 dark:bg-gray-800">
+                    <div 
+                      class="h-full rounded bg-[var(--ui-primary)]"
+                      :style="{width: `${row.percent}%`}"
+                    />
+                  </div>
+                </td>
 
-              <span class="tabular-nums text-right">  
-                {{ row.datasets.toLocaleString() }}  
-              </span>
+                <td class="tabular-nums text-right">  
+                  {{ row.datasets.toLocaleString() }}  
+                </td>
 
-              <span class="tabular-nums text-right">
-                {{ row.percent }} %
-              </span>
-            </div>
-          </div>
+                <td class="tabular-nums text-right">
+                  {{ row.percent }} %
+                </td>
+              </tr>
+            </tbody>
+          </table>
 
           <p v-else>
             No data available.
