@@ -4,6 +4,9 @@
   },
   "css.validate": false,
   "editor.formatOnSave": true,
+  "[prisma]": {
+    "editor.formatOnSave": false
+  },
   "editor.tabSize": 2,
   "editor.codeActionsOnSave": {
     "source.fixAll.eslint": "explicit"

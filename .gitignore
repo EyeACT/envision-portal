@@ -37,3 +37,5 @@ mock_cmds_mini/
 
 # Local dev files
 .dev.local
+
+.prettierignore
