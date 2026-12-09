@@ -895,6 +895,7 @@ model PublishedDatasetFileSummary {
 
     imageFileCount Int // Includes images inside archives
     fileTypeCounts Json // { [extension]: count }
+    censusFileCount Int @default(0)
     maskFileCount  Int  @default(0) // Segmentation masks / annotations found among the images
 
     updated DateTime @updatedAt

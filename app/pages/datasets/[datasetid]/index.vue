@@ -11,22 +11,6 @@ definePageMeta({
 const route = useRoute();
 const toast = useToast();
 
-// const downloadDropdownItems = ref([
-//   {
-//     icon: "material-symbols:public",
-//     label: "Download public dataset",
-//     onSelect: () => {
-//       navigateTo(`/datasets/${datasetid}/access/public`);
-//     },
-//   },
-//   {
-//     icon: "ri:git-repository-private-fill",
-//     label: "Request access to controlled dataset",
-//     onSelect: () => {
-//       navigateTo(`/datasets/${datasetid}/access/controlled`);
-//     },
-//   },
-// ]);
 
 /** Scholardata API response for dataset index by DOI */
 interface DatasetIndexResponse {
@@ -73,7 +57,9 @@ if (dataset.value) {
 
 const modalityCategories: Record<string, { name: string; color: string }> = {};
 const modalityData: number[] = [];
-dataset?.value?.modalities.forEach((element) => {
+const currentModalities = dataset?.value?.modalities ?? []
+currentModalities.sort((a,b) => b.fileCount - a.fileCount)
+currentModalities.forEach((element) => {
   const currentModality = modalities.find(
     (item) => item.value === element.modality,
   );
@@ -84,16 +70,28 @@ dataset?.value?.modalities.forEach((element) => {
   };
 });
 
-const imageCounts = dataset?.value?.fileSummary.imageFileCount ?? 0;
-const masks = dataset?.value?.fileSummary.maskFileCount ?? 0;
+const fileTypeData = Object.entries(
+  dataset.value?.fileSummary.fileTypeCounts ?? {}
+)
+.map(([extension, files]) => ({extension, files}))
+.sort((a,b) => b.files - a.files)
 
-const totalModalityFileCount = modalityData.reduce((acc, num) => acc + num, 0);
 
-// TODO: Failure fallback tooltip if segment struct changes
-const formatModalityTooltip = (segment: unknown) => {
-  let percent = Math.floor((segment.value / totalModalityFileCount) * 100);
-  return `${segment.value} files (${percent}%)`;
-};
+const fileTypeTotal = fileTypeData.reduce((sum, row) => sum + row.files,  0)
+const fileTypeChartData = fileTypeData.map((row) => ({
+  ...row,
+  percent: fileTypeTotal > 0 ? (row.files / fileTypeTotal) * 100 : 0
+}))
+
+const imageCounts = dataset?.value?.fileSummary.imageFileCount ?? 0
+
+const totalModalityFileCount = modalityData.reduce((acc, num) => acc + num, 0) ?? 0
+
+const censusFileCount = dataset?.value?.fileSummary.censusFileCount ?? 0
+
+const totalFiles = dataset?.value?.external == false ? dataset?.value.data.fileCount : censusFileCount || imageCounts
+
+
 
 const tabItems = [
   {
@@ -110,11 +108,31 @@ const tabItems = [
           slot: "study-metadata",
         },
       ]),
+  ...(dataset.value?.external
+    ? []
+    : [
+        {
+          icon: "solar:bill-list-bold",
+          label: "Study Metadata",
+          slot: "study-metadata",
+        },
+      ]),
   {
     icon: "solar:folder-with-files-line-duotone",
     label: "Dataset Metadata",
     slot: "dataset-metadata",
   },
+  dataset.value?.external
+    ? {
+        icon: "solar:lock-keyhole-minimalistic-line-duotone",
+        label: "Access Conditions",
+        slot: "access-conditions",
+      }
+    : {
+        icon: "solar:history-line-duotone",
+        label: "Healthsheet",
+        slot: "healthsheet",
+      },
   dataset.value?.external
     ? {
         icon: "solar:lock-keyhole-minimalistic-line-duotone",
@@ -177,6 +195,7 @@ const embargoActive = computed(() => {
 
   return embargoUntil ? dayjs(embargoUntil).isAfter(dayjs()) : false;
 });
+
 
 const getDatasetIndex = async () => {
   await $fetch(`/api/discover/dataset/${datasetid}/datasetIndex`)
@@ -266,7 +285,7 @@ onMounted(() => {
                   :icon="
                     repositorySources.find(
                       (s) =>
-                        s.name == dataset.access.datasetSource?.toLowerCase(),
+                        s.name == dataset?.access?.datasetSource?.toLowerCase(),
                     )?.icon ?? 'i-lucide-files'
                   "
                   class="mt-2 w-max"
@@ -337,7 +356,63 @@ onMounted(() => {
                 >
                   Keywords
                 </div>
+                v-if="
+                  dataset?.metadata?.studyDescription?.conditionsModule
+                    ?.keywordList &&
+                  dataset?.metadata?.studyDescription?.conditionsModule
+                    ?.keywordList?.length > 0
+                "
+              >
+                <div
+                  class="w-max border-b border-dashed border-slate-300 font-medium"
+                  v-if="
+                    dataset?.metadata?.studyDescription?.conditionsModule
+                      ?.keywordList &&
+                    dataset?.metadata?.studyDescription?.conditionsModule
+                      ?.keywordList?.length > 0
+                  "
+                >
+                  Keywords
+                </div>
 
+                <div class="flex flex-wrap gap-2">
+                  <UBadge
+                    v-for="item in dataset?.metadata?.studyDescription
+                      ?.conditionsModule?.keywordList"
+                    :key="item.keywordValue"
+                    color="primary"
+                    size="sm"
+                    variant="outline"
+                  >
+                    {{ item.keywordValue }}
+                  </UBadge>
+                </div>
+              </div>
+
+              <div
+                v-else-if="
+                  dataset?.metadata?.datasetDescription?.subject &&
+                  dataset?.metadata?.datasetDescription?.subject?.length > 0
+                "
+              >
+                <div
+                  class="w-max border-b border-dashed border-slate-300 font-medium"
+                >
+                  Keywords
+                </div>
+
+                <div class="flex flex-wrap gap-2">
+                  <UBadge
+                    v-for="item in dataset?.metadata?.datasetDescription
+                      ?.subject"
+                    :key="item.subjectValue"
+                    color="primary"
+                    size="sm"
+                    variant="outline"
+                  >
+                    {{ item.subjectValue }}
+                  </UBadge>
+                </div>
                 <div class="flex flex-wrap gap-2">
                   <UBadge
                     v-for="item in dataset?.metadata?.studyDescription
@@ -465,16 +540,6 @@ onMounted(() => {
               >
                 Controlled access. The dataset team reviews each request.
               </p>
-
-              <!-- Hidden: Cite has no action yet
-              <UButton
-                v-if="!dataset?.external"
-                label="Cite"
-                icon="flowbite:quote-solid"
-                size="xl"
-                color="neutral"
-              />
-              -->
 
               <USeparator class="my-1" />
 
@@ -730,28 +795,109 @@ onMounted(() => {
             </template>
 
             <template #metrics>
-              <h3 class="text-lg font-semibold">Dataset at a Glance</h3>
+              <h3 class="text-lg font-semibold mb-4">Dataset at a Glance</h3>
+              <div class="grid grid-cols-1 gap-4 md:grid-cols-12">
+                <UCard class="md:col-span-4">
+                    <figure class="flex flex-col items-center gap-1 py-2 text-center">
+                        <data 
+                          class="text-3xl font-bold text-[var(--ui-primary)]"
+                          :value="totalFiles"
+                          >
+                          ~ {{ (totalFiles).toLocaleString() }}
+                        </data>
 
-              <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
-                <UCard class="min-w-0">
-                  <h2
-                    class="mb-2 text-sm font-semibold text-gray-900 uppercase dark:text-white"
-                  >
-                    Files Per Modality
-                  </h2>
-                  <div v-if="modalityData.length">
-                    <DonutChart
-                      :data="modalityData"
-                      :tooltip-title-formatter="formatModalityTooltip"
-                      :categories="modalityCategories"
-                      variant="gradient"
-                      glow
-                      :height="200"
-                      :radius="80"
-                      :pad-angle="0.1"
-                      :arc-width="20"
+                        <figcaption> 
+                          <h3 class="text-sm font-medium">Total Files</h3>
+                        </figcaption>
+                    </figure>
+                </UCard>
+
+                <UCard class="md:col-span-4">
+                    <figure class="flex flex-col items-center gap-1 py-2 text-center">
+                        <data 
+                          class="text-3xl font-bold text-[var(--ui-primary)]"
+                          :value="imageCounts"
+                          >
+                          {{ (imageCounts).toLocaleString() }}
+                        </data>
+
+                        <figcaption> 
+                          <h3 class="text-sm font-medium">Images</h3>
+                        </figcaption>
+                    </figure>
+                </UCard>
+
+                <UCard class="md:col-span-4">
+                    <figure class="flex flex-col items-center gap-1 py-2 text-center">
+                        <data 
+                          class="text-3xl font-bold text-[var(--ui-primary)]"
+                          :value="totalModalityFileCount"
+                          >
+                          {{ (totalModalityFileCount).toLocaleString() }}
+                        </data>
+
+                        <figcaption> 
+                          <h3 class="text-sm font-medium">Modalities</h3>
+                        </figcaption>
+                    </figure>
+                </UCard>
+
+                <UCard class="min-w-0 md:col-span-6 ">
+                  <h2 class="mb-2 text-sm font-semibold text-gray-900 uppercase dark:text-white">Files Per Modality</h2>
+                  <div 
+                    class="flex flex-col gap-4 items-start justify-start lg:flex-row lg:items-center" 
+                    v-if="modalityData.length">
+                    
+                    <div class="min-w-0 lg:w-[250px] lg:shrink-0 mr-8">
+                      <DonutChart
+                        :data="modalityData"
+                        :categories="modalityCategories"
+                        :height="200"
+                        :arc-width="20"
+                        :hide-legend="true"
+                        :hide-tooltip="true"
+                      >
+                      <div class="flex flex-col justify-center text-center"> 
+                        <span 
+                          class="tabular-nums" 
+                          :style="{color: 'var(--ui-text)', fontSize: '1rem'}">
+                          {{ totalModalityFileCount.toLocaleString() }} 
+                        </span>
+                        <span :style="{color: 'var(--ui-text)', fontSize: '1rem'}"> Files</span>
+                        </div>
+                      </DonutChart>
+                    </div>
+
+                    <table 
+                      class="w-fit table-auto text-sm"
+                      style="border-collapse: separate; border-spacing: 0.25rem 0.25rem"  
                     >
-                    </DonutChart>
+                      <caption class="sr-only">Files per imaging modality</caption>
+                      <thead class="sr-only">
+                        <tr>
+                          <th scope="col">Modality</th>
+                          <th scope="col">Files</th>
+                          <th scope="col">Percent</th>
+                        </tr>
+                      </thead>
+                      <tbody> 
+                        <tr  
+                          v-for="{modality, fileCount} in currentModalities"
+                          :key="modality"
+                          >
+                          <th scope="row" class="text-left font-normal px-0.5 py-0.5">
+                            <span 
+                              aria-hideen="true"
+                              :style="{backgroundColor: modalityCategories[modality]?.color ?? 'gray'}"  
+                              class="rounded-full size-2 shrink-0 inline-block"
+                            />
+                            {{  modalityCategories[modality]?.name ?? modality }}
+                          </th>
+                          <td class="text-right tabular-nums px-0.2 py-0.5 pl-4">{{ fileCount.toLocaleString() }}</td>
+                          <td class="text-right tabular-nums px-0.2 py-0.5 pl-2">{{ ((fileCount / totalModalityFileCount) * 100).toFixed(1)}}%</td>
+                        </tr>
+                      </tbody>
+                    </table>
                   </div>
 
                   <UEmpty
@@ -761,41 +907,58 @@ onMounted(() => {
                   />
                 </UCard>
 
-                <div class="flex min-w-0 flex-col gap-4">
-                  <UCard>
-                    <figure
-                      class="flex flex-col items-center gap-1 py-2 text-center"
-                    >
-                      <data
-                        class="text-3xl font-bold text-[var(--ui-primary)]"
-                        :value="imageCounts"
+                <UCard class="min-w-0 md:col-span-6 ">
+                  <h2 class="mb-2 text-sm font-semibold text-gray-900 uppercase dark:text-white">File Formats</h2>
+                  <table v-if="modalityData.length" class="w-full table-fixed">
+                    <caption class="sr-only">File counts and percentages by file format</caption>
+                    <colgroup>
+                      <col style="width: 2rem"/>
+                      <col />
+                      <col style="width: 5rem" />
+                      <col style="width: 5rem" />
+                    </colgroup>
+                    <thead class="sr-only">
+                      <tr>
+                        <th scope="col" class="text-left">Format</th>
+                        <th scope="col" class="text-left">Distribution</th>
+                        <th scope="col" class="text-left">Files</th>
+                        <th scope="col" class="text-left">Percent</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr
+                        v-for="row in fileTypeChartData"
+                        :key="row.extension"
                       >
-                        {{ imageCounts.toLocaleString() }}
-                      </data>
+                        <th class="text-left break-words text-sm font-light" scope="row">.{{ row.extension }}</th>
 
-                      <figcaption>
-                        <h3 class="text-sm font-medium">Image Files</h3>
-                      </figcaption>
-                    </figure>
-                  </UCard>
+                        <td class="pl-2"> 
+                          <div 
+                            aria-hidden="true"
+                            class="h-3 overflow-hidden rounded bg-gray-100 dark:bg-gray-800">
+                            <div 
+                              class="h-full rounded bg-[var(--ui-primary)]"
+                              :style="{width: `${row.percent}%`}"
+                            />
+                          </div>
+                        </td>
 
-                  <UCard>
-                    <figure
-                      class="flex flex-col items-center gap-1 py-2 text-center"
-                    >
-                      <data
-                        class="text-3xl font-bold text-[var(--ui-primary)]"
-                        :value="masks"
-                      >
-                        {{ masks.toLocaleString() }}
-                      </data>
+                        <td class="tabular-nums text-right">  
+                          {{ row.files.toLocaleString() }}  
+                        </td>
 
-                      <figcaption>
-                        <h3 class="text-sm font-medium">Masks Included</h3>
-                      </figcaption>
-                    </figure>
-                  </UCard>
-                </div>
+                        <td class="tabular-nums text-right">
+                          {{ row.percent.toFixed(1) }} %
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+
+                  <UEmpty v-else
+                    title="No confirmed extension data"
+                    variant="subtle"
+                  />
+                </UCard>
               </div>
             </template>
           </UTabs>

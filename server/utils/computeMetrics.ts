@@ -1,5 +1,6 @@
 import { PrismaClient } from "~~/shared/generated/client";
 import {MetricsSnapshotPayload} from "#shared/types/metrics"
+import {modalities} from "#shared/constants/modalities"
 
 type MetadataWithRights = {
   datasetDescription?: {
@@ -173,7 +174,7 @@ export const computeSnapshot = async (client: PrismaClient = prisma) : Promise<M
   const modalityData = Object.entries(datasetsPerModality).map(
     ([modality, datasets]) => {
       return {
-        modality: modality.replaceAll("_", " "),
+        modality: modalities.find(currentModality => currentModality.value === modality.toLowerCase())?.shortLabel ?? modality,
         datasets
       }
     })
@@ -197,14 +198,10 @@ export const computeSnapshot = async (client: PrismaClient = prisma) : Promise<M
     }
   }
 
-  const groupedLicenseData = []
-  groupedLicenseData.push(groupedLicenses["cc-by"] ?? 0)
-  groupedLicenseData.push(groupedLicenses["apache"] ?? 0)
-  groupedLicenseData.push(groupedLicenses["mit"] ?? 0)
-  groupedLicenseData.push(groupedLicenses["gnu"] ?? 0)
-  groupedLicenseData.push(groupedLicenses["other"] ?? 0)
-  groupedLicenseData.push(groupedLicenses["unknown"] ?? 0)
-
+  const groupedLicenseData = Object.entries(groupedLicenses).map(([name, datasets]) => ({
+    name,
+    datasets
+  }))
 
     return {
     totalDatasets: manual + autoIndex,
