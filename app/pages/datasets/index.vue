@@ -20,6 +20,8 @@ const selectedKeywords = ref<string[]>([]);
 const searchQuery = ref<string>("");
 type ExternalFilter = "all" | "external" | "non-external";
 const externalFilter = ref<ExternalFilter>("all");
+type VerificationFilter = "all" | "verified" | "non-verified";
+const verificationFilter = ref<VerificationFilter>("all");
 const selectedModalities = ref<string[]>([]);
 const selectedImageRange = ref<ImageRange>("any");
 type DatasetSort = "relevance" | "newest" | "oldest" | "images" | "title";
@@ -107,6 +109,10 @@ const queryParams = computed(() => {
     params.external = "false";
   }
 
+  if (verificationFilter.value !== "all") {
+    params.verified = String(verificationFilter.value === "verified");
+  }
+
   if (selectedImageRange.value !== "any") {
     const bounds = imageRangeBounds[selectedImageRange.value];
     if (bounds.min !== undefined) params.imageCountMin = bounds.min;
@@ -127,6 +133,7 @@ const {
   total: number;
   modalityToTotalMap: Record<string, number>;
   sourceToTotalMap: Record<string, number>;
+  verificationToTotalMap: Record<string, number>;
   repositoryToTotalMap: Record<string, number>;
   totalImageFiles: number;
 }>("/api/discover/dataset", {
@@ -148,6 +155,9 @@ const totalModalityFiles = computed(
   () => response.value?.modalityToTotalMap ?? {},
 );
 const totalSources = computed(() => response.value?.sourceToTotalMap ?? {});
+const totalVerification = computed(
+  () => response.value?.verificationToTotalMap ?? {},
+);
 const totalrepositorySources = computed(
   () => response.value?.repositoryToTotalMap,
 );
@@ -184,6 +194,7 @@ const formatFileCount = (fileCount: number) => {
 };
 
 const items = ref<AccordionItem[]>([
+  { content: "", label: "Imaging Data Verification" },
   { content: "", label: "Imaging Modality" },
   { content: "", label: "Data Repository" },
   { content: "", label: "Publication Year" },
@@ -200,6 +211,7 @@ const resetFilters = () => {
   selectedKeywords.value = [];
   dateRange.value = undefined;
   externalFilter.value = "all";
+  verificationFilter.value = "all";
   appliedSearch.value = "";
   searchQuery.value = "";
   page.value = 1;
@@ -213,6 +225,7 @@ const hasActiveFilters = computed(() => {
     selectedKeywords.value.length ||
     dateRange.value !== undefined ||
     externalFilter.value !== "all" ||
+    verificationFilter.value !== "all" ||
     appliedSearch.value !== "" ||
     selectedModalities.value.length
   );
@@ -222,6 +235,12 @@ const sourceItems = [
   { label: "All sources", value: "all" },
   { label: "Deposited on Envision Portal", value: "non-external" },
   { label: "Registered from external repository", value: "external" },
+];
+
+const verificationItems = [
+  { label: "All datasets", value: "all" },
+  { label: "Verified imaging data", value: "verified" },
+  { label: "Non-verified", value: "non-verified" },
 ];
 
 const numberOfImages = [
@@ -250,12 +269,16 @@ const sortOptions = [
 const getSourceValue = (value: string) =>
   (totalSources.value[value] ?? 0).toLocaleString();
 
+const getVerificationValue = (value: string) =>
+  (totalVerification.value[value] ?? 0).toLocaleString();
+
 // When filters change, go back to page 1
 watch(
   [
     selectedKeywords,
     dateRange,
     externalFilter,
+    verificationFilter,
     appliedSearch,
     selectedModalities,
     sortBy,
@@ -339,11 +362,12 @@ watch(
           <div class="w-full md:w-[22rem] md:shrink-0">
             <UAccordion
               type="multiple"
+              :ui="{ trigger: 'py-4' }"
               :items="items"
               :default-value="items.map((_ZodString, index) => String(index))"
             >
               <template #content="{ item }">
-                <div v-if="item.label === 'Keywords'" class="p-2">
+                <div v-if="item.label === 'Keywords'" class="px-2 pt-1 pb-6">
                   <UInputTags
                     v-model="selectedKeywords"
                     type="text"
@@ -353,7 +377,10 @@ watch(
                   />
                 </div>
 
-                <div v-else-if="item.label === 'Publication Year'" class="p-2">
+                <div
+                  v-else-if="item.label === 'Publication Year'"
+                  class="px-2 pt-1 pb-6"
+                >
                   <UPopover :popper="{ placement: 'bottom-start' }">
                     <UButton
                       color="neutral"
@@ -410,9 +437,9 @@ watch(
 
                 <div
                   v-else-if="item.label === 'Imaging Modality'"
-                  class="space-y-3 p-2"
+                  class="space-y-4 px-2 pt-1 pb-6"
                 >
-                  <p class="text-left text-xs">
+                  <p class="pb-1 text-left text-xs leading-relaxed">
                     Detected automatically from the image files.
                   </p>
                   <div
@@ -454,7 +481,7 @@ watch(
 
                 <div
                   v-else-if="item.label === 'Data Repository'"
-                  class="space-y-2 p-2"
+                  class="space-y-3 px-2 pt-1 pb-6"
                 >
                   <div
                     v-for="source in sourceItems"
@@ -477,7 +504,7 @@ watch(
                     </span>
                   </div>
 
-                  <div class="flex min-w-0 flex-wrap items-center gap-2 pt-2">
+                  <div class="flex min-w-0 flex-wrap items-center gap-2 pt-3">
                     <UBadge
                       v-for="[rs, total] in Object.entries(
                         totalrepositorySources ?? {},
@@ -492,10 +519,43 @@ watch(
                   </div>
                 </div>
 
-                <div v-else-if="item.label === 'Number of Images'" class="p-2">
+                <div
+                  v-else-if="item.label === 'Imaging Data Verification'"
+                  class="space-y-3 px-2 pt-1 pb-6"
+                >
+                  <p class="pb-1 text-left text-xs leading-relaxed">
+                    Verified means eye images were found in the dataset's files.
+                  </p>
+                  <div
+                    v-for="option in verificationItems"
+                    :key="option.value"
+                    class="flex w-full items-center"
+                  >
+                    <label class="flex min-w-0 flex-1 items-center gap-2">
+                      <input
+                        v-model="verificationFilter"
+                        type="radio"
+                        :value="option.value"
+                        class="shrink-0"
+                      />
+                      <span class="text-sm whitespace-nowrap">{{
+                        option.label
+                      }}</span>
+                    </label>
+                    <span class="w-14 shrink-0 text-left text-xs tabular-nums">
+                      {{ getVerificationValue(option.value) }}
+                    </span>
+                  </div>
+                </div>
+
+                <div
+                  v-else-if="item.label === 'Number of Images'"
+                  class="px-2 pt-1 pb-6"
+                >
                   <URadioGroup
                     v-model="selectedImageRange"
                     :items="numberOfImages"
+                    :ui="{ fieldset: 'gap-y-3' }"
                   />
                 </div>
               </template>
