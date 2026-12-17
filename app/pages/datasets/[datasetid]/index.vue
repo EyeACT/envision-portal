@@ -108,31 +108,11 @@ const tabItems = [
           slot: "study-metadata",
         },
       ]),
-  ...(dataset.value?.external
-    ? []
-    : [
-        {
-          icon: "solar:bill-list-bold",
-          label: "Study Metadata",
-          slot: "study-metadata",
-        },
-      ]),
   {
     icon: "solar:folder-with-files-line-duotone",
     label: "Dataset Metadata",
     slot: "dataset-metadata",
   },
-  dataset.value?.external
-    ? {
-        icon: "solar:lock-keyhole-minimalistic-line-duotone",
-        label: "Access Conditions",
-        slot: "access-conditions",
-      }
-    : {
-        icon: "solar:history-line-duotone",
-        label: "Healthsheet",
-        slot: "healthsheet",
-      },
   dataset.value?.external
     ? {
         icon: "solar:lock-keyhole-minimalistic-line-duotone",
