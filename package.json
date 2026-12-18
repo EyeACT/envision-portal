@@ -33,7 +33,8 @@
     "metrics:snapshot": "npx tsx ./scripts/compute-metrics-snapshot.ts",
     "scripts:import:image-analysis": "tsx ./scripts/import-image-analysis.ts",
     "scripts:find:figshare-duplicates": "tsx ./scripts/find-figshare-duplicates.ts",
-    "scripts:add:missing-datasets": "tsx ./scripts/add-missing-datasets.ts"
+    "scripts:add:missing-datasets": "tsx ./scripts/add-missing-datasets.ts",
+    "scripts:set:verification-status": "tsx ./scripts/set-verification-status.ts"
   },
   "dependencies": {
     "@azure/storage-blob": "12.34.0",

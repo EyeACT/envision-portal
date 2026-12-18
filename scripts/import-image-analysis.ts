@@ -5,6 +5,8 @@
  * record to existing external datasets (DOI, URL or repository record id) and writes:
  *   - PublishedDatasetModality rows for each eye imaging class found
  *   - one PublishedDatasetFileSummary row with the image count and file types
+ *   - verificationStatus "confirmed" on datasets where an eye imaging class was found,
+ *     unless the status was set by hand
  *
  * Records with no matching dataset, or flagged as not eye imaging, are reported and
  * skipped. Nothing is created for them and non-external datasets are never touched.
@@ -310,6 +312,14 @@ const main = async () => {
             modality: { notIn: modalities.map((m) => m.modality) },
           },
         }),
+        // Raw SQL so "updated" (the source repository's modified date) is not bumped by @updatedAt
+        ...(modalities.length > 0
+          ? [
+              prisma.$executeRaw`
+                UPDATE "PublishedDataset" SET "verificationStatus" = 'confirmed', "verificationDetail" = NULL
+                WHERE id = ${publishedDatasetId} AND NOT "verificationManual"`,
+            ]
+          : []),
         ...modalities.map((m) =>
           prisma.publishedDatasetModality.upsert({
             where: {

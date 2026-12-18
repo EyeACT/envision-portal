@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { verificationStatusValues } from "#shared/constants/verification";
 
 const fileSchema: z.ZodType = z.lazy(() =>
   z.array(
@@ -47,6 +48,9 @@ const datasetSchema = z.object({
     embargoUntil: z.string().nullish(),
   }),
   modalities: z.array(modalitySchema).optional(),
+  // Left out when the pipeline did not check the files on this run: an existing dataset keeps its status
+  verificationStatus: z.enum(verificationStatusValues).optional(),
+  verificationDetail: z.string().nullish(),
 });
 
 // Registration of the datasets added by scripts/add-missing-datasets.ts
@@ -111,6 +115,13 @@ export default defineEventHandler(async (event) => {
       }))
     : null;
 
+  const verification = body.data.verificationStatus
+    ? {
+        verificationStatus: body.data.verificationStatus,
+        verificationDetail: body.data.verificationDetail ?? null,
+      }
+    : {};
+
   // A dataset added by scripts/add-missing-datasets.ts with the same DOI is replaced with the discovered data
   const manualDataset = body.data.doi
     ? await prisma.publishedDataset.findFirst({
@@ -138,6 +149,18 @@ export default defineEventHandler(async (event) => {
     }));
 
   if (existingDataset) {
+    // A status set by hand (scripts/set-verification-status.ts) wins over the pipeline's.
+    // Without a status the files were not checked on this run: keep what the dataset has,
+    // except the column default, since only Zenodo and Figshare are sent without one
+    const keepVerification = existingDataset.verificationManual;
+    const updateVerification = keepVerification
+      ? {}
+      : body.data.verificationStatus
+        ? verification
+        : existingDataset.verificationStatus === "not_checked"
+          ? { verificationStatus: "pending" }
+          : {};
+
     // Update the existing dataset in place
     await prisma.publishedDataset.update({
       where: { id: existingDataset.id },
@@ -155,6 +178,7 @@ export default defineEventHandler(async (event) => {
         studyTitle: body.data.studyTitle,
         updated: new Date(parseInt(body.data.updated) * 1000),
         versionTitle: body.data.versionTitle,
+        ...updateVerification,
         PublishedDatasetRegistrationDetails: {
           upsert: {
             create: registrationDetails,
@@ -194,6 +218,9 @@ export default defineEventHandler(async (event) => {
       studyTitle: body.data.studyTitle,
       updated: new Date(parseInt(body.data.updated) * 1000),
       versionTitle: body.data.versionTitle,
+      // A new dataset whose files were not checked on this run waits for a later run
+      verificationStatus: "pending",
+      ...verification,
       PublishedDatasetRegistrationDetails: {
         create: registrationDetails,
       },

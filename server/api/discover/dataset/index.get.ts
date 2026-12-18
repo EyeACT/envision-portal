@@ -1,6 +1,7 @@
 import type { DiscoveryDatasetList } from "#shared/types/dataset";
 import type { PublishedDatasetModality } from "~~/shared/generated/client";
 import type {PublishedDataset} from "~~/shared/generated/client"
+import { verificationStatusValues } from "#shared/constants/verification";
 const DEFAULT_LIMIT = 10;
 const MAX_LIMIT = 100;
 
@@ -84,9 +85,8 @@ export default defineEventHandler(async (event) => {
       : externalParam === "false" || externalParam === false
         ? false
         : null;
-  // "true" = eye imaging data was confirmed in the files, "false" = not confirmed (or not analyzed yet)
-  const verifiedOnly =
-    query.verified === "true" ? true : query.verified === "false" ? false : null;
+  // One of PublishedDataset.verificationStatus; anything else means no filter
+  const verification = verificationStatusValues.find((v) => v === query.verification) ?? null;
   const imageCountMin = typeof query.imageCountMin === "string" ? parseInt(query.imageCountMin) : null
   const imageCountMax = typeof query.imageCountMax === "string" ? parseInt(query.imageCountMax) : null
   const sortBy = typeof query.sortBy === "string" ? query.sortBy : null
@@ -114,11 +114,7 @@ export default defineEventHandler(async (event) => {
   const latestIds = latestPerCanonical.map((r) => r.id);
 
   if (latestIds.length === 0) {
-    return {
-      data: [],
-      total: 0,
-      verificationToTotalMap: { all: 0, verified: 0, "non-verified": 0 },
-    };
+    return { data: [], total: 0, verificationToTotalMap: { all: 0 } };
   }
 
   // 2. Fetch all latest datasets (single Prisma findMany)
@@ -134,6 +130,7 @@ export default defineEventHandler(async (event) => {
       versionTitle: true,
       created: true,
       external: true,
+      verificationStatus: true,
       PublishedDatasetRegistrationDetails: {
         select: { extractionMethod: true, datasetSource: true },
       },
@@ -223,25 +220,19 @@ export default defineEventHandler(async (event) => {
     filtered = filtered.filter((row) => row.created <= to);
   }
 
-  // A dataset is verified when at least one eye imaging modality was found in its files.
-  // A null file count means the modality is present but the number of files is unknown
-  const isVerified = (row: (typeof filtered)[number]) =>
-    row.PublishedDatasetModality.some((m) => m.fileCount !== 0);
-
   // Verification counts respect every other filter, and are taken before the
   // verification filter so every option keeps its count whichever one is selected
   const sourceFiltered = hasExternalFilter
     ? filtered.filter((row) => row.external === externalOnly)
     : filtered;
-  const verifiedCount = sourceFiltered.filter(isVerified).length;
-  const verificationToTotalMap: Record<string, number> = {
-    all: sourceFiltered.length,
-    verified: verifiedCount,
-    "non-verified": sourceFiltered.length - verifiedCount,
-  };
+  const verificationToTotalMap: Record<string, number> = { all: sourceFiltered.length };
+  for (const row of sourceFiltered) {
+    verificationToTotalMap[row.verificationStatus] =
+      (verificationToTotalMap[row.verificationStatus] ?? 0) + 1;
+  }
 
-  if (verifiedOnly !== null) {
-    filtered = filtered.filter((row) => isVerified(row) === verifiedOnly);
+  if (verification !== null) {
+    filtered = filtered.filter((row) => row.verificationStatus === verification);
   }
 
   // Source counts use the same `external` flag as the source filter, and are taken

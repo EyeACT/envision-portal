@@ -5,6 +5,10 @@ import type { AccordionItem } from "@nuxt/ui";
 import type { DiscoveryDatasetList } from "#shared/types/dataset";
 import { repositorySources } from "#shared/constants/repositorySources";
 import { modalities } from "#shared/constants/modalities";
+import {
+  verificationStatuses,
+  type VerificationStatus,
+} from "#shared/constants/verification";
 definePageMeta({ layout: "public" });
 
 useSeoMeta({
@@ -20,7 +24,7 @@ const selectedKeywords = ref<string[]>([]);
 const searchQuery = ref<string>("");
 type ExternalFilter = "all" | "external" | "non-external";
 const externalFilter = ref<ExternalFilter>("all");
-type VerificationFilter = "all" | "verified" | "non-verified";
+type VerificationFilter = "all" | VerificationStatus;
 const verificationFilter = ref<VerificationFilter>("all");
 const selectedModalities = ref<string[]>([]);
 const selectedImageRange = ref<ImageRange>("any");
@@ -110,7 +114,7 @@ const queryParams = computed(() => {
   }
 
   if (verificationFilter.value !== "all") {
-    params.verified = String(verificationFilter.value === "verified");
+    params.verification = verificationFilter.value;
   }
 
   if (selectedImageRange.value !== "any") {
@@ -238,9 +242,8 @@ const sourceItems = [
 ];
 
 const verificationItems = [
-  { label: "All datasets", value: "all" },
-  { label: "Verified imaging data", value: "verified" },
-  { label: "Non-verified", value: "non-verified" },
+  { label: "All datasets", value: "all", description: "" },
+  ...verificationStatuses,
 ];
 
 const numberOfImages = [
@@ -524,23 +527,24 @@ watch(
                   class="space-y-3 px-2 pt-1 pb-6"
                 >
                   <p class="pb-1 text-left text-xs leading-relaxed">
-                    Verified means eye images were found in the dataset's files.
+                    Whether eye images were found in the dataset's files.
                   </p>
                   <div
                     v-for="option in verificationItems"
                     :key="option.value"
-                    class="flex w-full items-center"
+                    class="flex w-full items-start"
                   >
-                    <label class="flex min-w-0 flex-1 items-center gap-2">
+                    <label
+                      class="flex min-w-0 flex-1 items-start gap-2"
+                      :title="option.description || undefined"
+                    >
                       <input
                         v-model="verificationFilter"
                         type="radio"
                         :value="option.value"
-                        class="shrink-0"
+                        class="mt-1 shrink-0"
                       />
-                      <span class="text-sm whitespace-nowrap">{{
-                        option.label
-                      }}</span>
+                      <span class="text-sm">{{ option.label }}</span>
                     </label>
                     <span class="w-14 shrink-0 text-left text-xs tabular-nums">
                       {{ getVerificationValue(option.value) }}
