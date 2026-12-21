@@ -25,6 +25,8 @@ on:
 
 jobs:
   deploy-worker:
+    # Only deploy the staging branch, even if another branch is picked on a manual run
+    if: github.ref == 'refs/heads/staging'
     runs-on: ubuntu-latest
     environment: stg
 

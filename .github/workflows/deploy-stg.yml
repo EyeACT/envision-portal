@@ -18,6 +18,8 @@ on:
 jobs:
   # Job for deploying the UI/frontend application
   deploy-ui:
+    # Only deploy the staging branch, even if another branch is picked on a manual run
+    if: github.ref == 'refs/heads/staging'
     runs-on: ubuntu-latest
     environment: stg # Uses staging environment secrets
 
