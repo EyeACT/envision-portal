@@ -2,7 +2,7 @@ FROM node:22-alpine
 
 RUN apk add --no-cache openssl \
   && corepack enable \
-  && corepack prepare pnpm@11 --activate
+  && corepack prepare pnpm@12 --activate
 
 WORKDIR /app
 
