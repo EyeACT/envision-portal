@@ -1,5 +1,7 @@
 import { PrismaClient } from "~~/shared/generated/client";
 import {MetricsSnapshotPayload} from "#shared/types/metrics"
+// Relative import: scripts/compute-metrics-snapshot.ts runs this outside Nuxt
+import { getLatestDatasetIds } from "./latestDatasetIds"
 
 type MetadataWithRights = {
   datasetDescription?: {
@@ -74,9 +76,12 @@ const unknownOrNoLicenseTokens = [
 
 
 export const computeSnapshot = async (client: PrismaClient = prisma) : Promise<MetricsSnapshotPayload> => {
+  // Count each dataset once, by its latest version, like the catalog does
+  const latestIds = await getLatestDatasetIds(client);
+
   // get amount of datasets published via EP vs Auto Indexed
   let publishedDatasets = await client.publishedDataset.findMany({
-    where: { duplicateOfId: null },
+    where: { id: { in: latestIds } },
     include: {
       PublishedDatasetModality: true,
       PublishedDatasetRegistrationDetails: true,
