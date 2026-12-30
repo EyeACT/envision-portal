@@ -79,10 +79,10 @@ const moveScan = (event: PointerEvent) => {
 };
 
 const onPointerDown = (event: PointerEvent) => {
-  // On touch screens only the line itself drags, so swiping over the image
-  // still scrolls the page
-  const onLine = (event.target as HTMLElement).closest("[data-scan-line]");
-  if (event.pointerType === "touch" && !onLine) return;
+  // On touch screens only the handle drags, so swiping anywhere else over the
+  // image still scrolls the page
+  const onHandle = (event.target as HTMLElement).closest("[data-scan-handle]");
+  if (event.pointerType === "touch" && !onHandle) return;
 
   stopSweep();
   dragging.value = true;
@@ -131,15 +131,19 @@ onBeforeUnmount(stopSweep);
           />
 
           <div
-            data-scan-line
-            class="absolute inset-x-0 flex h-12 -translate-y-1/2 touch-none items-center"
+            class="pointer-events-none absolute inset-x-0 flex h-12 -translate-y-1/2 items-center"
             :style="{ top: `${scanPosition * 100}%` }"
           >
             <span class="h-0.5 w-full bg-teal-300" />
             <span
-              class="absolute top-1/2 right-2 flex h-6 w-8 -translate-y-1/2 items-center justify-center rounded-md bg-teal-300 text-black"
+              data-scan-handle
+              class="pointer-events-auto absolute right-0 flex size-12 touch-none items-center justify-center"
             >
-              <Icon name="i-lucide-chevrons-up-down" size="16" />
+              <span
+                class="flex h-6 w-8 items-center justify-center rounded-md bg-teal-300 text-black"
+              >
+                <Icon name="i-lucide-chevrons-up-down" size="16" />
+              </span>
             </span>
           </div>
         </div>
@@ -233,7 +237,7 @@ onBeforeUnmount(stopSweep);
     </div>
 
     <figcaption class="text-muted mt-3 text-sm">
-      Drag the line to move the cross-section. This is a simplified OCT viewer
+      Drag the handle to move the cross-section. This is a simplified OCT viewer
       with a computer-drawn eye, not patient data.
     </figcaption>
   </figure>
