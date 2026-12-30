@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { NavigationMenuItem } from "@nuxt/ui";
 
-const { clear } = useUserSession();
+const { clear, loggedIn } = useUserSession();
 const route = useRoute();
 
 const logout = async () => {
@@ -12,7 +12,8 @@ const logout = async () => {
 const headerItems = computed<NavigationMenuItem[]>(() => [
   {
     label: "Share data",
-    to: "/app/dashboard",
+    // Sharing is invite-only, so visitors get an explanation instead of a login page
+    to: loggedIn.value ? "/app/dashboard" : "/#share",
     active: route.path.startsWith("/app/dashboard"),
   },
   {
@@ -38,19 +39,21 @@ const headerItems = computed<NavigationMenuItem[]>(() => [
   {
     label: "Metrics",
     to: "/metrics",
-    active: route.path.startsWith("/metrics")
-  }
+    active: route.path.startsWith("/metrics"),
+  },
 ]);
 
 const footerItems: NavigationMenuItem[] = [
   {
     label: "Documentation",
+    external: true, // Proxied to the documentation site, not a page in this app
     to: "/docs",
     active: route.path.startsWith("/docs"),
   },
   {
     label: "API Reference",
     active: route.path.startsWith("/_docs"),
+    external: true,
     target: "_blank",
     to: "/_docs/scalar",
   },
@@ -68,18 +71,24 @@ const footerItems: NavigationMenuItem[] = [
 </script>
 
 <template>
-  <div class="relative">
-    <UHeader>
-      <template #title>
-        <NuxtLink to="/"> Envision Portal </NuxtLink>
-      </template>
+  <div class="public-site relative">
+    <UHeader :ui="{ content: 'public-site' }">
+      <template #title>Envision Portal</template>
 
       <UNavigationMenu :items="headerItems" />
 
+      <template #body>
+        <UNavigationMenu
+          :items="headerItems"
+          orientation="vertical"
+          class="-mx-2.5"
+        />
+      </template>
+
       <template #right>
-        <AuthState v-slot="{ loggedIn }">
+        <AuthState v-slot="{ loggedIn: signedIn }">
           <UButton
-            v-if="loggedIn"
+            v-if="signedIn"
             color="neutral"
             variant="outline"
             @click="logout"
@@ -87,16 +96,7 @@ const footerItems: NavigationMenuItem[] = [
             Logout
           </UButton>
 
-          <div v-else class="flex items-center justify-center gap-3">
-            <UButton to="/login" variant="outline"> Sign in </UButton>
-
-            <UButton to="/signup">
-              <template #trailing>
-                <Icon name="i-heroicons-arrow-right-20-solid" size="20" />
-              </template>
-              Sign up
-            </UButton>
-          </div>
+          <UButton v-else to="/login">Sign in</UButton>
         </AuthState>
       </template>
     </UHeader>
@@ -112,7 +112,12 @@ const footerItems: NavigationMenuItem[] = [
         </p>
       </template>
 
-      <UNavigationMenu :items="footerItems" variant="link" color="primary" />
+      <UNavigationMenu
+        :items="footerItems"
+        variant="link"
+        color="primary"
+        :ui="{ list: 'flex-wrap justify-center' }"
+      />
 
       <template #right>
         <UButton

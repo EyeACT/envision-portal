@@ -20,13 +20,22 @@ const toast = useToast();
 type ImageRange = "any" | "under100" | "100to999" | "1000to9999" | "10000plus";
 const ITEMS_PER_PAGE = 5;
 const page = ref(1);
+
+// Links from other pages can open the catalog with a search or modality applied
+const route = useRoute();
+const initialSearch =
+  typeof route.query.search === "string" ? route.query.search.trim() : "";
+const initialModalities = modalities
+  .map((modality) => modality.value)
+  .filter((value) => [route.query.modality].flat().includes(value));
+
 const selectedKeywords = ref<string[]>([]);
-const searchQuery = ref<string>("");
+const searchQuery = ref<string>(initialSearch);
 type ExternalFilter = "all" | "external" | "non-external";
 const externalFilter = ref<ExternalFilter>("all");
 type VerificationFilter = "all" | VerificationStatus;
 const verificationFilter = ref<VerificationFilter>("all");
-const selectedModalities = ref<string[]>([]);
+const selectedModalities = ref<string[]>(initialModalities);
 const selectedImageRange = ref<ImageRange>("any");
 type DatasetSort = "relevance" | "newest" | "oldest" | "images" | "title";
 const sortBy = ref<DatasetSort>("relevance");
@@ -76,7 +85,7 @@ const observeKeywordRow = (el: unknown) => {
 onBeforeUnmount(() => keywordRowObserver?.disconnect());
 
 // Applied search term (sent to API when user submits search)
-const appliedSearch = ref<string>("");
+const appliedSearch = ref<string>(initialSearch);
 
 // Build query params for API (reactive so we refetch when filters or page change)
 const queryParams = computed(() => {
