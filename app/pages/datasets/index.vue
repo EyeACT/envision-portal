@@ -598,7 +598,7 @@ watch(
                 Showing
                 <strong v-if="totalDatasets" class="text-gray-900"
                   >{{ page * ITEMS_PER_PAGE - (ITEMS_PER_PAGE - 1) }} -
-                  {{ page * ITEMS_PER_PAGE }}</strong
+                  {{ Math.min(page * ITEMS_PER_PAGE, totalDatasets) }}</strong
                 >
                 <strong v-else class="text-gray-900">0</strong>
                 of
