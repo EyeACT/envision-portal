@@ -512,9 +512,9 @@ watch(
           </div>
         </div>
 
-        <div class="flex w-full flex-col gap-4 md:w-4/5">
+        <div class="flex w-full min-w-0 flex-col gap-4 md:flex-1">
           <!-- Dataset counts and reset button -->
-          <div class="flex items-center justify-between gap-4">
+          <div class="flex flex-wrap items-center justify-between gap-4">
             <div v-if="hasActiveFilters">
               <UButton
                 color="neutral"
