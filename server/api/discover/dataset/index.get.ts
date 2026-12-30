@@ -99,16 +99,8 @@ export default defineEventHandler(async (event) => {
   const searchLower = hasSearch ? search.toLowerCase() : "";
   const hasImageCountFilter = imageCountMin !== null || imageCountMax !== null
 
-  // 1. Get the latest version per canonicalId: newest created, then highest id.
-  // Not just the highest id, since external versions (e.g. Figshare v1, v2, v3) aren't registered in order
-  const latestPerCanonical = await prisma.$queryRaw<{ id: number }[]>`
-    SELECT DISTINCT ON ("canonicalId") id
-    FROM "PublishedDataset"
-    WHERE "duplicateOfId" IS NULL
-    ORDER BY "canonicalId", created DESC, id DESC
-  `;
-
-  const latestIds = latestPerCanonical.map((r) => r.id);
+  // 1. Get the latest version of each dataset
+  const latestIds = await getLatestDatasetIds(prisma);
 
   if (latestIds.length === 0) {
     return { data: [], total: 0 };
