@@ -30,8 +30,14 @@
   --ui-primary: var(--ui-color-primary-700);
 }
 
+/* Darker teal so links and buttons on white meet contrast guidelines */
+.public-site {
+  --ui-primary: var(--ui-color-primary-700);
+}
+
 @theme {
   --font-sans: "Inter", sans-serif;
+  --font-display: "Schibsted Grotesk", "Inter", sans-serif;
 
   --auth-color-primary-400: 56 189 248;
   --auth-color-primary-500: 14 165 233;
